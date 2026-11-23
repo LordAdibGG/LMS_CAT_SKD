@@ -151,7 +151,15 @@ export default function Login({ status, features }: LoginProps) {
 
             {!features.googleOAuth && (
                 <p className="mt-2 text-center text-[11px] text-ink-subtle">
-                    Integrasi Google OAuth aktif setelah `GOOGLE_CLIENT_ID` diisi pada `.env`.
+                    Integrasi Google OAuth aktif setelah{' '}
+                    <code className="rounded bg-surface-subtle px-1 py-0.5 font-mono text-[10px] text-ink">
+                        GOOGLE_CLIENT_ID
+                    </code>{' '}
+                    dikonfigurasi pada berkas{' '}
+                    <code className="rounded bg-surface-subtle px-1 py-0.5 font-mono text-[10px] text-ink">
+                        .env
+                    </code>
+                    .
                 </p>
             )}
 

@@ -1,5 +1,6 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
+    ArrowUpRight,
     BookOpen,
     CalendarClock,
     CalendarPlus,
@@ -8,6 +9,7 @@ import {
     Clock,
     ExternalLink,
     Megaphone,
+    Play,
     Target,
     Trophy,
     Video,
@@ -46,6 +48,7 @@ interface StudentDashboardProps extends SharedPageProps {
         bestCatScore: number;
     };
     latestResult: {
+        sessionUuid: string | null;
         packageTitle: string;
         twk: number;
         tiu: number;
@@ -77,6 +80,7 @@ interface StudentDashboardProps extends SharedPageProps {
     }>;
     upcomingSchedulesList: Array<{
         id: number;
+        packageId: number;
         title: string;
         packageTitle: string;
         packageCode: string;
@@ -91,6 +95,7 @@ interface StudentDashboardProps extends SharedPageProps {
     }>;
     recentQuizzes: Array<{
         id: number;
+        quizId: number;
         title: string;
         score: number;
         passed: boolean;
@@ -150,6 +155,29 @@ export default function StudentDashboard({
                             Konsistensi latihan harian adalah kunci menembus ambang batas SKD CPNS. Lanjutkan materi
                             yang tersisa dan jadwalkan simulasi CAT Anda minggu ini.
                         </p>
+                        <div className="mt-4 flex flex-wrap gap-2.5">
+                            <Button
+                                asChild
+                                size="sm"
+                                className="bg-accent text-white hover:bg-accent/90"
+                            >
+                                <Link href={route('student.cat.index')}>
+                                    <Play className="size-3.5" />
+                                    Mulai Simulasi CAT
+                                </Link>
+                            </Button>
+                            <Button
+                                asChild
+                                size="sm"
+                                variant="outline"
+                                className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                            >
+                                <Link href={route('student.materials.index')}>
+                                    <BookOpen className="size-3.5" />
+                                    Lanjutkan Materi LMS
+                                </Link>
+                            </Button>
+                        </div>
                     </div>
 
                     <div className="rounded-xl border border-white/15 bg-white/8 p-4 lg:col-span-4">
@@ -227,9 +255,19 @@ export default function StudentDashboard({
                                 </CardDescription>
                             </div>
                             {latestResult && (
-                                <Badge variant={latestResult.isPassed ? 'success' : 'destructive'}>
-                                    Total {latestResult.total}
-                                </Badge>
+                                <div className="flex items-center gap-2">
+                                    <Badge variant={latestResult.isPassed ? 'success' : 'destructive'}>
+                                        Total {latestResult.total}
+                                    </Badge>
+                                    {latestResult.sessionUuid && (
+                                        <Button asChild size="sm" variant="ghost">
+                                            <Link href={route('student.cat.result', latestResult.sessionUuid)}>
+                                                Rapor
+                                                <ArrowUpRight className="size-3.5" />
+                                            </Link>
+                                        </Button>
+                                    )}
+                                </div>
                             )}
                         </div>
                     </CardHeader>
@@ -303,6 +341,17 @@ export default function StudentDashboard({
                                         <span className="font-mono text-[11px]">Batas: {schedule.endLabel}</span>
                                     </div>
                                     <div className="mt-3 flex flex-wrap gap-2">
+                                        <Button asChild size="sm">
+                                            <Link
+                                                href={route('student.cat.instructions', {
+                                                    examPackage: schedule.packageId,
+                                                    schedule: schedule.id,
+                                                })}
+                                            >
+                                                <Play className="size-3.5" />
+                                                Instruksi & Mulai
+                                            </Link>
+                                        </Button>
                                         {schedule.startIso && schedule.endIso && (
                                             <Button asChild size="sm" variant="outline">
                                                 <a
@@ -377,36 +426,52 @@ export default function StudentDashboard({
                                             {item.progressPercent}%
                                         </span>
                                     </div>
-                                    {item.meetUrl && (
-                                        <div className="mt-3">
+                                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                                        <Button asChild size="sm" variant="default">
+                                            <Link href={route('student.materials.show', item.id)}>
+                                                Buka Materi
+                                                <ArrowUpRight className="size-3.5" />
+                                            </Link>
+                                        </Button>
+                                        {item.meetUrl && (
                                             <Button asChild size="sm" variant="outline">
                                                 <a href={item.meetUrl} target="_blank" rel="noopener noreferrer">
                                                     <Video className="size-3.5" />
-                                                    Tautan Kelas Google Meet
+                                                    Kelas Google Meet
                                                     <ExternalLink className="size-3" />
                                                 </a>
                                             </Button>
-                                        </div>
-                                    )}
+                                        )}
+                                    </div>
                                 </div>
                             ))
                         )}
 
                         {pendingAssignmentsList.length > 0 && (
                             <div className="border-t border-border pt-4">
-                                <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-                                    Tugas Menunggu Pengumpulan
-                                </p>
+                                <div className="mb-2.5 flex items-center justify-between">
+                                    <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+                                        Tugas Menunggu Pengumpulan
+                                    </p>
+                                    <Link
+                                        href={route('student.assignments.index')}
+                                        className="text-xs font-semibold text-primary hover:underline"
+                                    >
+                                        Lihat semua
+                                    </Link>
+                                </div>
                                 <ul className="space-y-2 text-sm">
                                     {pendingAssignmentsList.map((task) => (
-                                        <li
-                                            key={task.id}
-                                            className="flex items-center justify-between gap-2 rounded-lg border border-gold/25 bg-gold-soft/50 px-3.5 py-2.5"
-                                        >
-                                            <span className="font-medium text-ink">{task.title}</span>
-                                            <span className="shrink-0 font-mono text-xs text-[#8A5D12]">
-                                                Tenggat: {task.dueAt}
-                                            </span>
+                                        <li key={task.id}>
+                                            <Link
+                                                href={route('student.assignments.show', task.id)}
+                                                className="flex items-center justify-between gap-2 rounded-lg border border-gold/25 bg-gold-soft/50 px-3.5 py-2.5 transition-colors hover:border-gold/60"
+                                            >
+                                                <span className="font-medium text-ink">{task.title}</span>
+                                                <span className="shrink-0 font-mono text-xs text-[#8A5D12]">
+                                                    Tenggat: {task.dueAt}
+                                                </span>
+                                            </Link>
                                         </li>
                                     ))}
                                 </ul>
@@ -455,14 +520,16 @@ export default function StudentDashboard({
                                 </p>
                                 <ul className="space-y-2 text-sm">
                                     {recentQuizzes.map((q) => (
-                                        <li
-                                            key={q.id}
-                                            className="flex items-center justify-between gap-2 rounded-lg bg-canvas px-3 py-2"
-                                        >
-                                            <span className="truncate font-medium text-ink">{q.title}</span>
-                                            <Badge variant={q.passed ? 'success' : 'secondary'}>
-                                                Skor {q.score}
-                                            </Badge>
+                                        <li key={q.id}>
+                                            <Link
+                                                href={route('student.quizzes.result', [q.quizId, q.id])}
+                                                className="flex items-center justify-between gap-2 rounded-lg bg-canvas px-3 py-2 transition-colors hover:bg-surface-subtle"
+                                            >
+                                                <span className="truncate font-medium text-ink">{q.title}</span>
+                                                <Badge variant={q.passed ? 'success' : 'secondary'}>
+                                                    Skor {q.score}
+                                                </Badge>
+                                            </Link>
                                         </li>
                                     ))}
                                 </ul>

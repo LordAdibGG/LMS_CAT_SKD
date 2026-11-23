@@ -49,9 +49,13 @@ class DashboardController extends Controller
             ])
             ->values();
 
-        $pendingAssignments = Assignment::query()
+        $pendingAssignmentsQuery = Assignment::query()
             ->where('is_published', true)
-            ->whereDoesntHave('submissions', fn ($q) => $q->where('student_id', $student->id))
+            ->whereDoesntHave('submissions', fn ($q) => $q->where('student_id', $student->id));
+
+        $pendingAssignmentsCount = (clone $pendingAssignmentsQuery)->count();
+
+        $pendingAssignments = $pendingAssignmentsQuery
             ->orderBy('due_at')
             ->limit(4)
             ->get()
@@ -62,15 +66,20 @@ class DashboardController extends Controller
                 'maxScore' => $a->max_score,
             ]);
 
-        $upcomingSchedules = ExamSchedule::query()
-            ->with('package:id,code,title,duration_minutes,twk_count,tiu_count,tkp_count,twk_passing_grade,tiu_passing_grade,tkp_passing_grade')
+        $upcomingSchedulesQuery = ExamSchedule::query()
             ->whereIn('status', ['scheduled', 'ongoing'])
-            ->where('end_at', '>=', now())
+            ->where('end_at', '>=', now());
+
+        $upcomingSchedulesCount = (clone $upcomingSchedulesQuery)->count();
+
+        $upcomingSchedules = $upcomingSchedulesQuery
+            ->with('package:id,code,title,duration_minutes,twk_count,tiu_count,tkp_count,twk_passing_grade,tiu_passing_grade,tkp_passing_grade')
             ->orderBy('start_at')
             ->limit(4)
             ->get()
             ->map(fn (ExamSchedule $s) => [
                 'id' => $s->id,
+                'packageId' => $s->exam_package_id,
                 'title' => $s->title,
                 'packageTitle' => $s->package?->title ?? '-',
                 'packageCode' => $s->package?->code ?? '-',
@@ -85,7 +94,10 @@ class DashboardController extends Controller
             ]);
 
         $latestResult = ExamResult::query()
-            ->with('package:id,title,twk_passing_grade,tiu_passing_grade,tkp_passing_grade')
+            ->with([
+                'package:id,title,twk_passing_grade,tiu_passing_grade,tkp_passing_grade',
+                'session:id,uuid',
+            ])
             ->where('student_id', $student->id)
             ->latest('calculated_at')
             ->first();
@@ -122,6 +134,7 @@ class DashboardController extends Controller
             ->get()
             ->map(fn (QuizAttempt $q) => [
                 'id' => $q->id,
+                'quizId' => $q->quiz_id,
                 'title' => $q->quiz?->title ?? '-',
                 'score' => (float) $q->score,
                 'passed' => $q->score >= ($q->quiz?->passing_score ?? 70),
@@ -136,11 +149,12 @@ class DashboardController extends Controller
                 'totalMaterials' => $totalPublished,
                 'completedMaterials' => $completedCount,
                 'progressPercent' => $totalPublished > 0 ? (int) round(($completedCount / $totalPublished) * 100) : 0,
-                'pendingAssignments' => $pendingAssignments->count(),
-                'upcomingSchedules' => $upcomingSchedules->count(),
+                'pendingAssignments' => $pendingAssignmentsCount,
+                'upcomingSchedules' => $upcomingSchedulesCount,
                 'bestCatScore' => $bestScore,
             ],
             'latestResult' => $latestResult ? [
+                'sessionUuid' => $latestResult->session?->uuid,
                 'packageTitle' => $latestResult->package?->title ?? '-',
                 'twk' => $latestResult->twk_score,
                 'tiu' => $latestResult->tiu_score,

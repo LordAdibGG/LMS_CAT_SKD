@@ -229,6 +229,8 @@ export default function StudentCatCatalog({ schedules, packages, activeSessions 
                                                         })}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
+                                                        aria-label={`Simpan jadwal ${s.title} ke Google Calendar`}
+                                                        title="Simpan ke Google Calendar"
                                                     >
                                                         <CalendarPlus className="size-3.5" />
                                                     </a>
@@ -237,7 +239,13 @@ export default function StudentCatCatalog({ schedules, packages, activeSessions 
 
                                             {s.meet_url && (
                                                 <Button asChild size="sm" variant="outline">
-                                                    <a href={s.meet_url} target="_blank" rel="noopener noreferrer">
+                                                    <a
+                                                        href={s.meet_url}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        aria-label={`Buka tautan briefing Google Meet ${s.title}`}
+                                                        title="Buka Google Meet Briefing"
+                                                    >
                                                         <Video className="size-3.5" />
                                                         <ExternalLink className="size-3" />
                                                     </a>

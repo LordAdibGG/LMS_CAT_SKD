@@ -147,23 +147,34 @@ class ResultReportController extends Controller
                 'Tanggal Penilaian (WIB)',
             ]);
 
+            $sanitize = static function (mixed $value): string {
+                $str = (string) ($value ?? '-');
+                if ($str !== '' && in_array($str[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                    return "'".$str;
+                }
+
+                return $str;
+            };
+
             $rank = 1;
-            foreach ($query->cursor() as $row) {
-                fputcsv($out, [
-                    $rank++,
-                    $row->student?->name ?? '-',
-                    $row->student?->email ?? '-',
-                    $row->package?->code ?? '-',
-                    $row->package?->title ?? '-',
-                    $row->twk_score,
-                    $row->tiu_score,
-                    $row->tkp_score,
-                    $row->total_score,
-                    $row->is_passed ? 'LULUS PASSING GRADE' : 'BELUM LULUS',
-                    round($row->duration_used_seconds / 60, 1),
-                    $row->calculated_at?->format('Y-m-d H:i:s'),
-                ]);
-            }
+            $query->chunk(250, function ($rows) use ($out, &$rank, $sanitize): void {
+                foreach ($rows as $row) {
+                    fputcsv($out, [
+                        $rank++,
+                        $sanitize($row->student?->name ?? '-'),
+                        $sanitize($row->student?->email ?? '-'),
+                        $sanitize($row->package?->code ?? '-'),
+                        $sanitize($row->package?->title ?? '-'),
+                        $row->twk_score,
+                        $row->tiu_score,
+                        $row->tkp_score,
+                        $row->total_score,
+                        $row->is_passed ? 'LULUS PASSING GRADE' : 'BELUM LULUS',
+                        round($row->duration_used_seconds / 60, 1),
+                        $row->calculated_at?->format('Y-m-d H:i:s'),
+                    ]);
+                }
+            });
 
             fclose($out);
         }, $filename, [

@@ -1,6 +1,7 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     Activity,
+    ArrowUpRight,
     Award,
     BookOpen,
     CalendarClock,
@@ -10,6 +11,7 @@ import {
     Layers,
     Megaphone,
     Pin,
+    Radio,
     Users,
     XCircle,
 } from 'lucide-react';
@@ -30,6 +32,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { StatCard } from '@/components/common/StatCard';
 import { StaggerContainer, StaggerItem } from '@/components/motion/MotionPrimitives';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -104,9 +107,17 @@ export default function AdminDashboard({
                 description="Pantau pengguna, bank soal CAT resmi, tren aktivitas, dan capaian kelulusan passing grade secara real-time."
                 breadcrumbs={[{ label: 'Administrator' }, { label: 'Dashboard' }]}
                 actions={
-                    <Badge variant="success" className="px-3 py-1 text-xs">
-                        Kelulusan PG Global: {stats.passRatePercent}%
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant="success" className="px-3 py-1 text-xs">
+                            Kelulusan PG Global: {stats.passRatePercent}%
+                        </Badge>
+                        <Button asChild size="sm" variant="outline">
+                            <Link href={route('admin.monitoring.index')}>
+                                <Radio className="size-3.5 text-accent" />
+                                Monitoring Live
+                            </Link>
+                        </Button>
+                    </div>
                 }
             />
 
@@ -152,7 +163,10 @@ export default function AdminDashboard({
 
             {/* Secondary Platform Strip */}
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                <div className="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-3">
+                <Link
+                    href={route('admin.categories.index')}
+                    className="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-primary/40"
+                >
                     <span className="flex items-center gap-2 text-xs font-medium text-ink-muted">
                         <BookOpen className="size-4 text-primary" />
                         Materi LMS Dipublikasikan
@@ -160,8 +174,11 @@ export default function AdminDashboard({
                     <span className="tabular-nums-strict font-mono text-sm font-bold text-primary">
                         {stats.totalMaterials}
                     </span>
-                </div>
-                <div className="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-3">
+                </Link>
+                <Link
+                    href={route('admin.exam-packages.index')}
+                    className="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-primary/40"
+                >
                     <span className="flex items-center gap-2 text-xs font-medium text-ink-muted">
                         <Layers className="size-4 text-emerald" />
                         Paket CAT Tersedia
@@ -169,8 +186,11 @@ export default function AdminDashboard({
                     <span className="tabular-nums-strict font-mono text-sm font-bold text-primary">
                         {stats.totalExamPackages}
                     </span>
-                </div>
-                <div className="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-3">
+                </Link>
+                <Link
+                    href={route('admin.exam-schedules.index')}
+                    className="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-3 transition-colors hover:border-primary/40"
+                >
                     <span className="flex items-center gap-2 text-xs font-medium text-ink-muted">
                         <CalendarClock className="size-4 text-gold" />
                         Sesi & Jadwal Ujian
@@ -178,7 +198,7 @@ export default function AdminDashboard({
                     <span className="tabular-nums-strict font-mono text-sm font-bold text-primary">
                         {stats.totalSchedules}
                     </span>
-                </div>
+                </Link>
             </div>
 
             {/* Data Visualizations Row */}
@@ -274,11 +294,19 @@ export default function AdminDashboard({
             {/* Bottom Operational Panels */}
             <div className="mt-6 grid gap-6 lg:grid-cols-12">
                 <Card className="lg:col-span-7">
-                    <CardHeader>
-                        <CardTitle>Ringkasan Hasil Ujian CAT Terbaru</CardTitle>
-                        <CardDescription>
-                            Skor dihitung di sisi server berdasarkan bobot TWK, TIU, dan TKP tiap paket.
-                        </CardDescription>
+                    <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <CardTitle>Ringkasan Hasil Ujian CAT Terbaru</CardTitle>
+                            <CardDescription>
+                                Skor dihitung di sisi server berdasarkan bobot TWK, TIU, dan TKP tiap paket.
+                            </CardDescription>
+                        </div>
+                        <Button asChild size="sm" variant="ghost">
+                            <Link href={route('admin.results.index')}>
+                                Semua Hasil
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </Button>
                     </CardHeader>
                     <CardContent>
                         {recentResults.length === 0 ? (
@@ -376,9 +404,21 @@ export default function AdminDashboard({
                 </Card>
 
                 <Card className="lg:col-span-5">
-                    <CardHeader className="pb-3">
-                        <CardTitle>Aktivitas & Pengumuman</CardTitle>
-                        <CardDescription>Audit log keamanan terbaru serta informasi yang sedang tayang.</CardDescription>
+                    <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2 pb-3">
+                        <div>
+                            <CardTitle>Aktivitas & Pengumuman</CardTitle>
+                            <CardDescription>
+                                Audit log keamanan terbaru serta informasi yang sedang tayang.
+                            </CardDescription>
+                        </div>
+                        <div className="flex items-center gap-1">
+                            <Button asChild size="sm" variant="ghost">
+                                <Link href={route('admin.activity-logs.index')}>Log</Link>
+                            </Button>
+                            <Button asChild size="sm" variant="ghost">
+                                <Link href={route('admin.announcements.index')}>Kelola</Link>
+                            </Button>
+                        </div>
                     </CardHeader>
                     <CardContent>
                         <Tabs defaultValue="logs">

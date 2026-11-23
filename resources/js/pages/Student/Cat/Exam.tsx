@@ -222,7 +222,7 @@ export default function StudentCatExam({ auth, session, questions, savedAnswers 
             </header>
 
             {/* Main CAT Workspace */}
-            <main className="mx-auto grid w-full max-w-7xl flex-1 gap-6 px-4 py-5 pb-24 sm:px-6 lg:grid-cols-12 lg:py-7 lg:pb-8">
+            <main className="mx-auto grid w-full max-w-7xl flex-1 gap-6 px-4 py-5 pb-28 sm:px-6 sm:pb-24 lg:grid-cols-12 lg:py-7 lg:pb-8">
                 {/* Active Question Card */}
                 <section className="lg:col-span-8">
                     {currentQuestion && (
@@ -386,6 +386,7 @@ export default function StudentCatExam({ auth, session, questions, savedAnswers 
                         size="sm"
                         variant="outline"
                         disabled={currentIndex === 0}
+                        aria-label="Soal sebelumnya"
                         onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
                     >
                         <ChevronLeft className="size-4" />

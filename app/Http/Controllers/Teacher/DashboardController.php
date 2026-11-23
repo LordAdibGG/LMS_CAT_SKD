@@ -34,15 +34,20 @@ class DashboardController extends Controller
             ->orderBy('sort_order')
             ->get();
 
-        $pendingSubmissions = AssignmentSubmission::query()
-            ->with(['assignment:id,title,due_at', 'student:id,name,email'])
+        $pendingQuery = AssignmentSubmission::query()
             ->whereHas('assignment', fn ($q) => $q->where('teacher_id', $teacher->id))
-            ->whereIn('status', [SubmissionStatus::Submitted->value, SubmissionStatus::Late->value])
+            ->whereIn('status', [SubmissionStatus::Submitted->value, SubmissionStatus::Late->value]);
+
+        $pendingGradingCount = (clone $pendingQuery)->count();
+
+        $pendingSubmissions = $pendingQuery
+            ->with(['assignment:id,title,due_at', 'student:id,name,email'])
             ->latest('submitted_at')
             ->limit(6)
             ->get()
             ->map(fn (AssignmentSubmission $s) => [
                 'id' => $s->id,
+                'assignmentId' => $s->assignment_id,
                 'assignmentTitle' => $s->assignment?->title ?? '-',
                 'studentName' => $s->student?->name ?? '-',
                 'status' => $s->status->value,
@@ -65,6 +70,7 @@ class DashboardController extends Controller
             ->get()
             ->map(fn (QuizAttempt $a) => [
                 'id' => $a->id,
+                'quizId' => $a->quiz_id,
                 'quizTitle' => $a->quiz?->title ?? '-',
                 'studentName' => $a->student?->name ?? '-',
                 'score' => (float) $a->score,
@@ -95,7 +101,7 @@ class DashboardController extends Controller
                 'totalModules' => MaterialFile::query()->where('uploaded_by', $teacher->id)->count(),
                 'totalAssignments' => Assignment::query()->where('teacher_id', $teacher->id)->count(),
                 'totalQuizzes' => Quiz::query()->where('teacher_id', $teacher->id)->count(),
-                'pendingGrading' => $pendingSubmissions->count(),
+                'pendingGrading' => $pendingGradingCount,
                 'avgQuizScore' => (int) round((float) ($quizSummary?->avg_score ?? 0)),
             ],
             'materialProgressChart' => $materials->map(fn (LearningMaterial $m) => [

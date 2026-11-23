@@ -32,16 +32,30 @@ class DashboardController extends Controller
             ->selectRaw('ROUND(AVG(twk_score), 1) as avg_twk, ROUND(AVG(tiu_score), 1) as avg_tiu, ROUND(AVG(tkp_score), 1) as avg_tkp')
             ->first();
 
-        // Tren aktivitas 7 hari terakhir (Asia/Jakarta)
-        $activityTrend = collect(range(6, 0))->map(function (int $daysAgo): array {
+        // Tren aktivitas 7 hari terakhir (Asia/Jakarta) — 2 query agregasi tunggal (hindari query per hari)
+        $windowStart = now()->subDays(6)->startOfDay();
+        $windowEnd = now()->endOfDay();
+
+        $activityByDate = ActivityLog::query()
+            ->selectRaw('DATE(created_at) as day_key, COUNT(*) as total')
+            ->whereBetween('created_at', [$windowStart, $windowEnd])
+            ->groupByRaw('DATE(created_at)')
+            ->pluck('total', 'day_key');
+
+        $examsByDate = ExamResult::query()
+            ->selectRaw('DATE(calculated_at) as day_key, COUNT(*) as total')
+            ->whereBetween('calculated_at', [$windowStart, $windowEnd])
+            ->groupByRaw('DATE(calculated_at)')
+            ->pluck('total', 'day_key');
+
+        $activityTrend = collect(range(6, 0))->map(function (int $daysAgo) use ($activityByDate, $examsByDate): array {
             $date = now()->subDays($daysAgo);
-            $dayStart = $date->copy()->startOfDay();
-            $dayEnd = $date->copy()->endOfDay();
+            $dayKey = $date->toDateString();
 
             return [
                 'label' => $date->translatedFormat('d M'),
-                'aktivitas' => ActivityLog::query()->whereBetween('created_at', [$dayStart, $dayEnd])->count(),
-                'ujian' => ExamResult::query()->whereBetween('calculated_at', [$dayStart, $dayEnd])->count(),
+                'aktivitas' => (int) ($activityByDate[$dayKey] ?? 0),
+                'ujian' => (int) ($examsByDate[$dayKey] ?? 0),
             ];
         })->values();
 

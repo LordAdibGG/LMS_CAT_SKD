@@ -1,5 +1,6 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
+    ArrowUpRight,
     BookOpen,
     CalendarPlus,
     ClipboardCheck,
@@ -7,6 +8,7 @@ import {
     FileQuestion,
     FileText,
     Megaphone,
+    Plus,
     Users,
     Video,
 } from 'lucide-react';
@@ -49,6 +51,7 @@ interface TeacherDashboardProps extends SharedPageProps {
     }>;
     pendingSubmissions: Array<{
         id: number;
+        assignmentId: number;
         assignmentTitle: string;
         studentName: string;
         status: string;
@@ -57,6 +60,7 @@ interface TeacherDashboardProps extends SharedPageProps {
     }>;
     recentQuizAttempts: Array<{
         id: number;
+        quizId: number;
         quizTitle: string;
         studentName: string;
         score: number;
@@ -97,9 +101,17 @@ export default function TeacherDashboard({
                 description="Kelola materi persiapan CPNS, periksa pengumpulan tugas, dan pantau progres belajar siswa bimbingan Anda."
                 breadcrumbs={[{ label: 'Guru / Pengajar' }, { label: 'Dashboard' }]}
                 actions={
-                    <Badge variant={stats.pendingGrading > 0 ? 'gold' : 'success'} className="px-3 py-1">
-                        {stats.pendingGrading} Tugas Menunggu Penilaian
-                    </Badge>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant={stats.pendingGrading > 0 ? 'gold' : 'success'} className="px-3 py-1">
+                            {stats.pendingGrading} Tugas Menunggu Penilaian
+                        </Badge>
+                        <Button asChild size="sm">
+                            <Link href={route('teacher.materials.create')}>
+                                <Plus className="size-3.5" />
+                                Buat Materi
+                            </Link>
+                        </Button>
+                    </div>
                 }
             />
 
@@ -250,11 +262,19 @@ export default function TeacherDashboard({
             {/* Bottom Grid: Pending Grading & Quiz Summary */}
             <div className="mt-6 grid gap-6 lg:grid-cols-12">
                 <Card className="lg:col-span-6">
-                    <CardHeader>
-                        <CardTitle>Tugas Perlu Diperiksa</CardTitle>
-                        <CardDescription>
-                            Pengumpulan tugas siswa yang menunggu penilaian dan umpan balik Anda.
-                        </CardDescription>
+                    <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <CardTitle>Tugas Perlu Diperiksa</CardTitle>
+                            <CardDescription>
+                                Pengumpulan tugas siswa yang menunggu penilaian dan umpan balik Anda.
+                            </CardDescription>
+                        </div>
+                        <Button asChild size="sm" variant="ghost">
+                            <Link href={route('teacher.assignments.index')}>
+                                Semua Tugas
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </Button>
                     </CardHeader>
                     <CardContent>
                         {pendingSubmissions.length === 0 ? (
@@ -266,17 +286,24 @@ export default function TeacherDashboard({
                         ) : (
                             <ul className="divide-y divide-border text-sm">
                                 {pendingSubmissions.map((item) => (
-                                    <li key={item.id} className="flex items-start justify-between gap-3 py-3 first:pt-0">
-                                        <div className="min-w-0">
-                                            <p className="truncate font-semibold text-ink">{item.studentName}</p>
-                                            <p className="truncate text-xs text-ink-muted">{item.assignmentTitle}</p>
-                                            <p className="mt-0.5 font-mono text-[11px] text-ink-subtle">
-                                                Dikumpulkan {item.submittedAt}
-                                            </p>
-                                        </div>
-                                        <Badge variant={item.status === 'late' ? 'destructive' : 'gold'}>
-                                            {item.statusLabel}
-                                        </Badge>
+                                    <li key={item.id} className="py-3 first:pt-0">
+                                        <Link
+                                            href={route('teacher.assignments.submissions', item.assignmentId)}
+                                            className="flex items-start justify-between gap-3 rounded-lg px-1 py-0.5 transition-colors hover:bg-canvas"
+                                        >
+                                            <div className="min-w-0">
+                                                <p className="truncate font-semibold text-ink">{item.studentName}</p>
+                                                <p className="truncate text-xs text-ink-muted">
+                                                    {item.assignmentTitle}
+                                                </p>
+                                                <p className="mt-0.5 font-mono text-[11px] text-ink-subtle">
+                                                    Dikumpulkan {item.submittedAt}
+                                                </p>
+                                            </div>
+                                            <Badge variant={item.status === 'late' ? 'destructive' : 'gold'}>
+                                                {item.statusLabel}
+                                            </Badge>
+                                        </Link>
                                     </li>
                                 ))}
                             </ul>
@@ -285,9 +312,17 @@ export default function TeacherDashboard({
                 </Card>
 
                 <Card className="lg:col-span-6">
-                    <CardHeader>
-                        <CardTitle>Hasil Kuis & Pengumuman</CardTitle>
-                        <CardDescription>Ringkasan skor latihan kuis siswa dan informasi terbaru.</CardDescription>
+                    <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <CardTitle>Hasil Kuis & Pengumuman</CardTitle>
+                            <CardDescription>Ringkasan skor latihan kuis siswa dan informasi terbaru.</CardDescription>
+                        </div>
+                        <Button asChild size="sm" variant="ghost">
+                            <Link href={route('teacher.quizzes.index')}>
+                                Kelola Kuis
+                                <ArrowUpRight className="size-3.5" />
+                            </Link>
+                        </Button>
                     </CardHeader>
                     <CardContent className="space-y-5">
                         {recentQuizAttempts.length === 0 ? (

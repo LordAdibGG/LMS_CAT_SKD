@@ -39,6 +39,12 @@ interface WelcomeProps extends SharedPageProps {
         dbConnected: boolean;
         serverTime: string;
     };
+    platformStats?: {
+        questionsCount: number;
+        packagesCount: number;
+        materialsCount: number;
+        activeSchedulesCount: number;
+    };
     examBlueprint: ExamBlueprintSection[];
 }
 
@@ -101,7 +107,7 @@ const googleServices = [
     },
 ];
 
-export default function Welcome({ auth, system, examBlueprint, features }: WelcomeProps) {
+export default function Welcome({ auth, system, platformStats, examBlueprint, features }: WelcomeProps) {
     const totalQuestions = examBlueprint.reduce((sum, item) => sum + item.questionCount, 0);
     const totalMaxScore = examBlueprint.reduce((sum, item) => sum + item.maxScore, 0);
 
@@ -206,7 +212,7 @@ export default function Welcome({ auth, system, examBlueprint, features }: Welco
                                     </FadeIn>
                                 </div>
 
-                                {/* Right Technical Proof Panel */}
+                                {/* Right Live Institutional Readiness Panel */}
                                 <FadeIn delay={0.18} className="lg:col-span-5">
                                     <div
                                         id="status-sistem"
@@ -215,10 +221,10 @@ export default function Welcome({ auth, system, examBlueprint, features }: Welco
                                         <div className="flex items-center justify-between border-b border-border pb-4">
                                             <div>
                                                 <p className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-subtle">
-                                                    Telemetri Lingkungan Aktif
+                                                    Kesiapan Platform Terkini
                                                 </p>
                                                 <h2 className="mt-1 font-display text-base font-bold text-primary">
-                                                    Full-Stack Laravel + Inertia v3
+                                                    Ekosistem LMS & CAT SKD CPNS
                                                 </h2>
                                             </div>
                                             <span className="flex size-10 items-center justify-center rounded-xl bg-primary/8 text-primary">
@@ -228,38 +234,47 @@ export default function Welcome({ auth, system, examBlueprint, features }: Welco
 
                                         <dl className="mt-4 divide-y divide-border text-sm">
                                             <div className="flex items-center justify-between py-2.5">
-                                                <dt className="text-ink-muted">Framework Backend</dt>
-                                                <dd className="font-mono text-xs font-semibold text-ink">
-                                                    Laravel v{system.laravelVersion} (PHP {system.phpVersion})
+                                                <dt className="text-ink-muted">Bank Soal CAT Aktif</dt>
+                                                <dd className="tabular-nums-strict font-mono text-xs font-bold text-primary">
+                                                    {platformStats?.questionsCount ?? 0} butir (TWK/TIU/TKP)
                                                 </dd>
                                             </div>
                                             <div className="flex items-center justify-between py-2.5">
-                                                <dt className="text-ink-muted">Database MySQL</dt>
-                                                <dd className="flex items-center gap-1.5 font-mono text-xs font-semibold text-emerald">
-                                                    <Database className="size-3.5" />
-                                                    {system.dbDriver}:{system.dbName}
-                                                </dd>
-                                            </div>
-                                            <div className="flex items-center justify-between py-2.5">
-                                                <dt className="text-ink-muted">Waktu Server</dt>
+                                                <dt className="text-ink-muted">Paket & Jadwal Tryout</dt>
                                                 <dd className="tabular-nums-strict font-mono text-xs font-semibold text-ink">
-                                                    {system.serverTime}
+                                                    {platformStats?.packagesCount ?? 0} paket •{' '}
+                                                    {platformStats?.activeSchedulesCount ?? 0} jadwal aktif
                                                 </dd>
                                             </div>
                                             <div className="flex items-center justify-between py-2.5">
-                                                <dt className="text-ink-muted">Google OAuth (Socialite)</dt>
+                                                <dt className="text-ink-muted">Kurikulum Materi LMS</dt>
+                                                <dd className="tabular-nums-strict font-mono text-xs font-semibold text-ink">
+                                                    {platformStats?.materialsCount ?? 0} materi terpublikasi
+                                                </dd>
+                                            </div>
+                                            <div className="flex items-center justify-between py-2.5">
+                                                <dt className="text-ink-muted">Jam Server Resmi</dt>
+                                                <dd className="tabular-nums-strict font-mono text-xs font-semibold text-emerald">
+                                                    <span className="inline-flex items-center gap-1.5">
+                                                        <Database className="size-3.5" />
+                                                        {system.serverTime}
+                                                    </span>
+                                                </dd>
+                                            </div>
+                                            <div className="flex items-center justify-between py-2.5">
+                                                <dt className="text-ink-muted">Autentikasi Google OAuth</dt>
                                                 <dd className="font-mono text-xs font-semibold text-ink-muted">
                                                     {features.googleOAuth
-                                                        ? 'Aktif (.env terkonfigurasi)'
-                                                        : 'Siap (menunggu Client ID)'}
+                                                        ? 'Aktif (Socialite OAuth)'
+                                                        : 'Siap diaktifkan (.env)'}
                                                 </dd>
                                             </div>
                                         </dl>
 
                                         <div className="mt-4 rounded-xl border border-emerald/20 bg-emerald-soft/70 px-3.5 py-2.5 text-xs leading-relaxed text-emerald">
-                                            <span className="font-semibold">Status aktif:</span> Database MySQL
-                                            ternormalisasi, autentikasi 3 aktor, RBAC backend, dan 115 soal standar SKD
-                                            telah siap digunakan.
+                                            <span className="font-semibold">Layanan Operasional:</span> Timer ujian
+                                            tersinkronisasi jam server WIB, autosave jawaban otomatis, dan pemeringkatan
+                                            passing grade standar BKN.
                                         </div>
                                     </div>
                                 </FadeIn>

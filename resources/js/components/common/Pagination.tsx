@@ -16,6 +16,8 @@ interface PaginationProps {
 
 function cleanLabel(label: string): string {
     return label
+        .replace('pagination.previous', '← Sebelumnya')
+        .replace('pagination.next', 'Berikutnya →')
         .replace('&laquo;', '←')
         .replace('&raquo;', '→')
         .replace('Previous', 'Sebelumnya')
