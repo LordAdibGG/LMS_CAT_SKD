@@ -43,7 +43,7 @@ declare global {
 
     function route(
         name?: string,
-        params?: Record<string, unknown> | string | number,
+        params?: Record<string, unknown> | Array<string | number> | string | number,
         absolute?: boolean,
         config?: ZiggyConfig,
     ): string;

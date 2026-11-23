@@ -5,7 +5,6 @@ import {
     FileText,
     LayoutDashboard,
     Megaphone,
-    TrendingUp,
     Users,
     Video,
 } from 'lucide-react';
@@ -32,24 +31,58 @@ const teacherNavGroups: NavGroup[] = [
     {
         title: 'Kurikulum LMS',
         items: [
-            { label: 'Materi Pembelajaran', icon: BookOpen, phaseTag: 'Fase 5' },
-            { label: 'Video Pembelajaran', icon: Video, phaseTag: 'Fase 5' },
-            { label: 'Modul PDF & Drive', icon: FileText, phaseTag: 'Fase 5' },
+            {
+                label: 'Materi Pembelajaran',
+                icon: BookOpen,
+                href: route('teacher.materials.index'),
+                activePattern: '/guru/materials',
+            },
+            {
+                label: 'Video Pembelajaran',
+                icon: Video,
+                href: route('teacher.videos.index'),
+                activePattern: '/guru/videos',
+            },
+            {
+                label: 'Modul PDF & Drive',
+                icon: FileText,
+                href: route('teacher.modules.index'),
+                activePattern: '/guru/modules',
+            },
         ],
     },
     {
         title: 'Evaluasi & Latihan',
         items: [
-            { label: 'Tugas & Penilaian', icon: ClipboardCheck, phaseTag: 'Fase 5' },
-            { label: 'Kuis & Latihan Soal', icon: FileQuestion, phaseTag: 'Fase 5' },
+            {
+                label: 'Tugas & Penilaian',
+                icon: ClipboardCheck,
+                href: route('teacher.assignments.index'),
+                activePattern: '/guru/assignments',
+            },
+            {
+                label: 'Kuis & Latihan Soal',
+                icon: FileQuestion,
+                href: route('teacher.quizzes.index'),
+                activePattern: '/guru/quizzes',
+            },
         ],
     },
     {
         title: 'Peserta & Informasi',
         items: [
-            { label: 'Daftar & Progres Siswa', icon: Users, phaseTag: 'Fase 5' },
-            { label: 'Analitik Pembelajaran', icon: TrendingUp, phaseTag: 'Fase 5' },
-            { label: 'Pengumuman Kelas', icon: Megaphone, phaseTag: 'Fase 5' },
+            {
+                label: 'Daftar & Progres Siswa',
+                icon: Users,
+                href: route('teacher.students.index'),
+                activePattern: '/guru/students',
+            },
+            {
+                label: 'Pengumuman Kelas',
+                icon: Megaphone,
+                href: route('teacher.announcements.index'),
+                activePattern: '/guru/announcements',
+            },
         ],
     },
 ];
