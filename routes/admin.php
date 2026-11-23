@@ -36,6 +36,7 @@ Route::delete('/categories/questions/{questionCategory}', [CategoryController::c
 Route::get('/questions', [QuestionController::class, 'index'])->name('questions.index');
 Route::post('/questions', [QuestionController::class, 'store'])->name('questions.store');
 Route::put('/questions/{question}', [QuestionController::class, 'update'])->name('questions.update');
+Route::patch('/questions/{question}/toggle-active', [QuestionController::class, 'toggleActive'])->name('questions.toggle-active');
 Route::delete('/questions/{question}', [QuestionController::class, 'destroy'])->name('questions.destroy');
 
 // Paket Ujian CAT

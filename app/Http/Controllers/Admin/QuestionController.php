@@ -3,15 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\QuestionSection;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Question;
 use App\Models\QuestionCategory;
+use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\CatQuestionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -19,6 +19,7 @@ class QuestionController extends Controller
 {
     public function __construct(
         private readonly ActivityLogger $activityLogger,
+        private readonly CatQuestionService $questionService,
     ) {}
 
     public function index(Request $request): Response
@@ -27,10 +28,13 @@ class QuestionController extends Controller
         $section = (string) $request->query('section', 'all');
         $categoryId = $request->query('category_id');
         $difficulty = (string) $request->query('difficulty', 'all');
+        $creatorFilter = (string) $request->query('creator', 'all');
 
         $query = Question::query()
             ->with([
                 'category:id,code,name,section_type',
+                'creator:id,name,role_id',
+                'creator.role:id,name,label',
                 'options:id,question_id,label,option_text,is_correct,score_weight',
             ]);
 
@@ -50,6 +54,14 @@ class QuestionController extends Controller
             $query->where('difficulty', $difficulty);
         }
 
+        if ($creatorFilter === 'teachers') {
+            $query->whereHas('creator.role', fn ($q) => $q->where('name', UserRole::Guru->value));
+        } elseif ($creatorFilter === 'admins') {
+            $query->whereHas('creator.role', fn ($q) => $q->where('name', UserRole::Admin->value));
+        } elseif (is_numeric($creatorFilter)) {
+            $query->where('created_by', (int) $creatorFilter);
+        }
+
         $questions = $query
             ->latest('id')
             ->paginate(15)
@@ -64,6 +76,11 @@ class QuestionController extends Controller
                 'explanation' => $q->explanation,
                 'difficulty' => $q->difficulty,
                 'is_active' => $q->is_active,
+                'creator_id' => $q->created_by,
+                'creator_name' => $q->creator?->name ?? 'Sistem',
+                'creator_role' => $q->creator?->role?->name?->value ?? 'admin',
+                'creator_role_label' => $q->creator?->role?->label ?? 'Administrator',
+                'created_at_label' => $q->created_at?->format('d M Y, H:i').' WIB',
                 'options' => $q->options->map(fn ($o) => [
                     'id' => $o->id,
                     'label' => $o->label,
@@ -78,43 +95,50 @@ class QuestionController extends Controller
             ->groupBy('section_type')
             ->pluck('total', 'section_type');
 
+        $teacherContributedCount = Question::query()
+            ->whereHas('creator.role', fn ($q) => $q->where('name', UserRole::Guru->value))
+            ->count();
+
+        $creators = User::query()
+            ->with('role:id,name,label')
+            ->whereHas('role', fn ($q) => $q->whereIn('name', [UserRole::Admin->value, UserRole::Guru->value]))
+            ->orderBy('name')
+            ->get(['id', 'name', 'role_id'])
+            ->map(fn (User $u) => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'role' => $u->role?->name?->value ?? 'admin',
+                'role_label' => $u->role?->label ?? 'Administrator',
+            ]);
+
         return Inertia::render('Admin/Questions/Index', [
             'questions' => $questions,
-            'categories' => QuestionCategory::query()->orderBy('section_type')->orderBy('code')->get(['id', 'code', 'name', 'section_type']),
+            'categories' => QuestionCategory::query()
+                ->orderBy('section_type')
+                ->orderBy('code')
+                ->get(['id', 'code', 'name', 'section_type']),
+            'creators' => $creators,
             'summary' => [
                 'total' => (int) $sectionTotals->sum(),
                 'TWK' => (int) ($sectionTotals['TWK'] ?? 0),
                 'TIU' => (int) ($sectionTotals['TIU'] ?? 0),
                 'TKP' => (int) ($sectionTotals['TKP'] ?? 0),
+                'teacherContributed' => $teacherContributedCount,
             ],
             'filters' => [
                 'search' => $search,
                 'section' => $section,
                 'category_id' => $categoryId ? (string) $categoryId : 'all',
                 'difficulty' => $difficulty,
+                'creator' => $creatorFilter,
             ],
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $validated = $this->validateQuestionPayload($request);
-
-        $question = DB::transaction(function () use ($validated, $request): Question {
-            $question = Question::query()->create([
-                'question_category_id' => $validated['question_category_id'],
-                'created_by' => $request->user()->id,
-                'section_type' => $validated['section_type'],
-                'question_text' => $validated['question_text'],
-                'explanation' => $validated['explanation'] ?? null,
-                'difficulty' => $validated['difficulty'],
-                'is_active' => $validated['is_active'] ?? true,
-            ]);
-
-            $this->persistOptions($question, $validated);
-
-            return $question;
-        });
+        $validated = $this->questionService->validatePayload($request);
+        $question = $this->questionService->create($validated, $request->user());
 
         $this->activityLogger->log(
             action: 'admin.question.created',
@@ -128,20 +152,8 @@ class QuestionController extends Controller
 
     public function update(Request $request, Question $question): RedirectResponse
     {
-        $validated = $this->validateQuestionPayload($request);
-
-        DB::transaction(function () use ($question, $validated): void {
-            $question->update([
-                'question_category_id' => $validated['question_category_id'],
-                'section_type' => $validated['section_type'],
-                'question_text' => $validated['question_text'],
-                'explanation' => $validated['explanation'] ?? null,
-                'difficulty' => $validated['difficulty'],
-                'is_active' => $validated['is_active'] ?? true,
-            ]);
-
-            $this->persistOptions($question, $validated);
-        });
+        $validated = $this->questionService->validatePayload($request);
+        $this->questionService->update($question, $validated, allowToggleActive: true);
 
         $this->activityLogger->log(
             action: 'admin.question.updated',
@@ -153,98 +165,44 @@ class QuestionController extends Controller
         return back()->with('success', "Soal #{$question->id} berhasil diperbarui.");
     }
 
+    public function toggleActive(Request $request, Question $question): RedirectResponse
+    {
+        $question->loadMissing('creator:id,name');
+        $question->update(['is_active' => ! $question->is_active]);
+
+        $statusLabel = $question->is_active ? 'mengaktifkan kembali' : 'menonaktifkan';
+        $creatorName = $question->creator?->name ?? 'Sistem';
+
+        $this->activityLogger->log(
+            action: 'admin.question.toggled',
+            description: "Admin {$statusLabel} soal {$question->section_type->value} (#{$question->id}) buatan {$creatorName}.",
+            subject: $question,
+            request: $request,
+        );
+
+        return back()->with(
+            'success',
+            $question->is_active
+                ? "Soal #{$question->id} kembali aktif di Bank Soal CAT."
+                : "Soal #{$question->id} dinonaktifkan dan tidak akan masuk ke paket ujian baru.",
+        );
+    }
+
     public function destroy(Request $request, Question $question): RedirectResponse
     {
+        $question->loadMissing('creator:id,name');
         $id = $question->id;
         $section = $question->section_type->value;
+        $creatorName = $question->creator?->name ?? 'Sistem';
         $question->delete();
 
         $this->activityLogger->log(
             action: 'admin.question.deleted',
-            description: "Admin menghapus soal {$section} (#{$id}) dari Bank Soal CAT.",
+            description: "Admin menghapus soal {$section} (#{$id}) buatan {$creatorName} dari Bank Soal CAT.",
             subject: $question,
             request: $request,
         );
 
         return back()->with('success', "Soal #{$id} berhasil dihapus.");
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function validateQuestionPayload(Request $request): array
-    {
-        $validated = $request->validate([
-            'section_type' => ['required', Rule::in(QuestionSection::values())],
-            'question_category_id' => ['required', 'integer', 'exists:question_categories,id'],
-            'question_text' => ['required', 'string', 'min:10'],
-            'explanation' => ['nullable', 'string'],
-            'difficulty' => ['required', Rule::in(['easy', 'medium', 'hard'])],
-            'is_active' => ['boolean'],
-            'correct_label' => ['nullable', Rule::in(['A', 'B', 'C', 'D', 'E'])],
-            'options' => ['required', 'array', 'size:5'],
-            'options.*.label' => ['required', Rule::in(['A', 'B', 'C', 'D', 'E'])],
-            'options.*.option_text' => ['required', 'string', 'min:1'],
-            'options.*.score_weight' => ['nullable', 'integer', 'min:0', 'max:5'],
-        ], [
-            'question_text.required' => 'Teks pertanyaan wajib diisi.',
-            'options.size' => 'Setiap soal CAT wajib memiliki tepat 5 pilihan jawaban (A–E).',
-            'options.*.option_text.required' => 'Seluruh teks pilihan jawaban A–E wajib diisi.',
-        ]);
-
-        $category = QuestionCategory::query()->findOrFail($validated['question_category_id']);
-        if ($category->section_type->value !== $validated['section_type']) {
-            throw ValidationException::withMessages([
-                'question_category_id' => "Kategori soal yang dipilih harus sesuai dengan subtes {$validated['section_type']}.",
-            ]);
-        }
-
-        $labels = array_column($validated['options'], 'label');
-        if (count(array_unique($labels)) !== 5) {
-            throw ValidationException::withMessages([
-                'options' => 'Label pilihan jawaban harus unik untuk A, B, C, D, dan E.',
-            ]);
-        }
-
-        if ($validated['section_type'] === QuestionSection::TKP->value) {
-            foreach ($validated['options'] as $idx => $opt) {
-                $weight = (int) ($opt['score_weight'] ?? 0);
-                if ($weight < 1 || $weight > 5) {
-                    throw ValidationException::withMessages([
-                        "options.{$idx}.score_weight" => 'Bobot nilai soal TKP harus berada di antara 1 sampai 5.',
-                    ]);
-                }
-            }
-        } else {
-            if (empty($validated['correct_label'])) {
-                throw ValidationException::withMessages([
-                    'correct_label' => "Pilih satu kunci jawaban benar untuk soal {$validated['section_type']}.",
-                ]);
-            }
-        }
-
-        return $validated;
-    }
-
-    /**
-     * @param  array<string, mixed>  $validated
-     */
-    private function persistOptions(Question $question, array $validated): void
-    {
-        $isTkp = $validated['section_type'] === QuestionSection::TKP->value;
-
-        foreach ($validated['options'] as $opt) {
-            $isCorrect = ! $isTkp && $opt['label'] === $validated['correct_label'];
-            $weight = $isTkp ? (int) $opt['score_weight'] : ($isCorrect ? 5 : 0);
-
-            $question->options()->updateOrCreate(
-                ['label' => $opt['label']],
-                [
-                    'option_text' => $opt['option_text'],
-                    'is_correct' => $isCorrect,
-                    'score_weight' => $weight,
-                ]
-            );
-        }
     }
 }

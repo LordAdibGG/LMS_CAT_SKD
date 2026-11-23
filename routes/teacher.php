@@ -5,6 +5,7 @@ use App\Http\Controllers\Teacher\AssignmentController;
 use App\Http\Controllers\Teacher\DashboardController;
 use App\Http\Controllers\Teacher\MaterialController;
 use App\Http\Controllers\Teacher\ModuleController;
+use App\Http\Controllers\Teacher\QuestionController;
 use App\Http\Controllers\Teacher\QuizController;
 use App\Http\Controllers\Teacher\StudentProgressController;
 use App\Http\Controllers\Teacher\VideoController;
@@ -51,6 +52,12 @@ Route::get('/quizzes/{quiz}/manage', [QuizController::class, 'manage'])->name('q
 Route::post('/quizzes/{quiz}/questions', [QuizController::class, 'storeQuestion'])->name('quizzes.questions.store');
 Route::put('/quizzes/{quiz}/questions/{question}', [QuizController::class, 'updateQuestion'])->name('quizzes.questions.update');
 Route::delete('/quizzes/{quiz}/questions/{question}', [QuizController::class, 'destroyQuestion'])->name('quizzes.questions.destroy');
+
+// Kontribusi Bank Soal SKD (CAT — TWK, TIU, TKP)
+Route::get('/questions', [QuestionController::class, 'index'])->name('questions.index');
+Route::post('/questions', [QuestionController::class, 'store'])->name('questions.store');
+Route::put('/questions/{question}', [QuestionController::class, 'update'])->name('questions.update');
+Route::delete('/questions/{question}', [QuestionController::class, 'destroy'])->name('questions.destroy');
 
 // Monitoring Daftar & Progres Siswa
 Route::get('/students', [StudentProgressController::class, 'index'])->name('students.index');

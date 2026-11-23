@@ -1,6 +1,7 @@
 import {
     BookOpen,
     ClipboardCheck,
+    Database,
     FileQuestion,
     FileText,
     LayoutDashboard,
@@ -65,6 +66,12 @@ const teacherNavGroups: NavGroup[] = [
                 icon: FileQuestion,
                 href: route('teacher.quizzes.index'),
                 activePattern: '/guru/quizzes',
+            },
+            {
+                label: 'Bank Soal SKD (CAT)',
+                icon: Database,
+                href: route('teacher.questions.index'),
+                activePattern: '/guru/questions',
             },
         ],
     },

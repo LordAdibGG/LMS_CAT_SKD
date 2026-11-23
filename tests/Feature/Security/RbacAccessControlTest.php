@@ -109,8 +109,17 @@ class RbacAccessControlTest extends TestCase
             'scope' => 'platform',
         ]);
 
-        // Batasan Guru: dilarang mengelola Bank Soal CAT resmi, Paket CAT resmi, pengaturan sistem, & materi guru lain
-        $this->assertFalse(Gate::forUser($teacherA)->allows('create', Question::class));
+        $teacherQuestion = Question::query()->create([
+            'question_category_id' => $qCat->id,
+            'created_by' => $teacherA->id,
+            'section_type' => QuestionSection::TWK->value,
+            'question_text' => 'Soal kontribusi SKD Guru A',
+        ]);
+
+        // Guru boleh menambah & mengubah soal SKD miliknya sendiri, namun dilarang mengubah soal Admin/Guru lain, Paket CAT, pengaturan sistem, & materi guru lain
+        $this->assertTrue(Gate::forUser($teacherA)->allows('create', Question::class));
+        $this->assertTrue(Gate::forUser($teacherA)->allows('update', $teacherQuestion));
+        $this->assertFalse(Gate::forUser($teacherB)->allows('update', $teacherQuestion));
         $this->assertFalse(Gate::forUser($teacherA)->allows('update', $officialQuestion));
         $this->assertFalse(Gate::forUser($teacherA)->allows('create', ExamPackage::class));
         $this->assertFalse(Gate::forUser($teacherA)->allows('update', $package));
