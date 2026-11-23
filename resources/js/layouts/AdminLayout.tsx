@@ -1,6 +1,5 @@
 import {
     Activity,
-    BarChart3,
     CalendarClock,
     Database,
     FolderTree,
@@ -36,28 +35,81 @@ const adminNavGroups: NavGroup[] = [
     {
         title: 'Pengguna & Kurikulum',
         items: [
-            { label: 'Manajemen Pengguna', icon: Users, phaseTag: 'Fase 4' },
-            { label: 'Data Guru & Siswa', icon: GraduationCap, phaseTag: 'Fase 4' },
-            { label: 'Kategori Materi & Soal', icon: FolderTree, phaseTag: 'Fase 4' },
+            {
+                label: 'Manajemen Pengguna',
+                icon: Users,
+                href: route('admin.users.index'),
+                activePattern: '/admin/users',
+            },
+            {
+                label: 'Data Guru & Siswa',
+                icon: GraduationCap,
+                href: route('admin.users.index', { role: 'guru' }),
+            },
+            {
+                label: 'Kategori Materi & Soal',
+                icon: FolderTree,
+                href: route('admin.categories.index'),
+                activePattern: '/admin/categories',
+            },
         ],
     },
     {
         title: 'CAT CPNS Resmi',
         items: [
-            { label: 'Bank Soal CAT', icon: Database, phaseTag: 'Fase 4' },
-            { label: 'Paket Ujian CAT', icon: Layers, phaseTag: 'Fase 4' },
-            { label: 'Jadwal & Sesi Ujian', icon: CalendarClock, phaseTag: 'Fase 4' },
-            { label: 'Monitoring Live', icon: MonitorPlay, phaseTag: 'Fase 4' },
+            {
+                label: 'Bank Soal CAT',
+                icon: Database,
+                href: route('admin.questions.index'),
+                activePattern: '/admin/questions',
+            },
+            {
+                label: 'Paket Ujian CAT',
+                icon: Layers,
+                href: route('admin.exam-packages.index'),
+                activePattern: '/admin/exam-packages',
+            },
+            {
+                label: 'Jadwal & Sesi Ujian',
+                icon: CalendarClock,
+                href: route('admin.exam-schedules.index'),
+                activePattern: '/admin/exam-schedules',
+            },
+            {
+                label: 'Monitoring Live',
+                icon: MonitorPlay,
+                href: route('admin.monitoring.index'),
+                activePattern: '/admin/monitoring',
+            },
         ],
     },
     {
         title: 'Evaluasi & Sistem',
         items: [
-            { label: 'Hasil & Ranking', icon: Trophy, phaseTag: 'Fase 4' },
-            { label: 'Laporan & Ekspor', icon: BarChart3, phaseTag: 'Fase 4' },
-            { label: 'Pengumuman', icon: Megaphone, phaseTag: 'Fase 4' },
-            { label: 'Activity Logs', icon: Activity, phaseTag: 'Fase 4' },
-            { label: 'Pengaturan Sistem', icon: Settings, phaseTag: 'Fase 4' },
+            {
+                label: 'Hasil, Ranking & Ekspor',
+                icon: Trophy,
+                href: route('admin.results.index'),
+                activePattern: '/admin/results',
+            },
+            {
+                label: 'Pengumuman',
+                icon: Megaphone,
+                href: route('admin.announcements.index'),
+                activePattern: '/admin/announcements',
+            },
+            {
+                label: 'Activity Logs',
+                icon: Activity,
+                href: route('admin.activity-logs.index'),
+                activePattern: '/admin/activity-logs',
+            },
+            {
+                label: 'Pengaturan Sistem',
+                icon: Settings,
+                href: route('admin.settings.index'),
+                activePattern: '/admin/settings',
+            },
         ],
     },
 ];
