@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Student\AssignmentController;
+use App\Http\Controllers\Student\CatCatalogController;
+use App\Http\Controllers\Student\CatExamController;
+use App\Http\Controllers\Student\CatResultController;
 use App\Http\Controllers\Student\DashboardController;
 use App\Http\Controllers\Student\LibraryController;
 use App\Http\Controllers\Student\MaterialController;
@@ -31,6 +34,20 @@ Route::post('/quizzes/{quiz}/start', [QuizController::class, 'start'])->name('qu
 Route::get('/quizzes/{quiz}/attempts/{attempt}', [QuizController::class, 'take'])->name('quizzes.take');
 Route::post('/quizzes/{quiz}/attempts/{attempt}/submit', [QuizController::class, 'submit'])->name('quizzes.submit');
 Route::get('/quizzes/{quiz}/attempts/{attempt}/result', [QuizController::class, 'result'])->name('quizzes.result');
+
+// Mesin Ujian CAT CPNS Online
+Route::get('/cat', [CatCatalogController::class, 'index'])->name('cat.index');
+Route::get('/cat/packages/{examPackage}/instructions', [CatCatalogController::class, 'instructions'])->name('cat.instructions');
+Route::post('/cat/packages/{examPackage}/start', [CatExamController::class, 'start'])->name('cat.start');
+Route::get('/cat/sessions/{examSession}', [CatExamController::class, 'take'])->name('cat.exam');
+Route::post('/cat/sessions/{examSession}/answer', [CatExamController::class, 'saveAnswer'])
+    ->middleware('throttle:180,1')
+    ->name('cat.answer');
+Route::get('/cat/sessions/{examSession}/sync', [CatExamController::class, 'syncTime'])->name('cat.sync');
+Route::post('/cat/sessions/{examSession}/submit', [CatExamController::class, 'submit'])->name('cat.submit');
+Route::get('/cat/sessions/{examSession}/result', [CatResultController::class, 'show'])->name('cat.result');
+Route::get('/cat/history', [CatResultController::class, 'history'])->name('cat.history');
+Route::get('/cat/ranking', [CatResultController::class, 'ranking'])->name('cat.ranking');
 
 // Profil Pribadi & Kata Sandi
 Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

@@ -5,7 +5,6 @@ import {
     FileQuestion,
     History,
     LayoutDashboard,
-    MonitorCheck,
     Trophy,
     UserCircle2,
     Video,
@@ -62,10 +61,24 @@ const studentNavGroups: NavGroup[] = [
     {
         title: 'Simulasi CAT CPNS',
         items: [
-            { label: 'Paket & Jadwal CAT', icon: CalendarClock, phaseTag: 'Fase 7' },
-            { label: 'Mulai Simulasi CAT', icon: MonitorCheck, phaseTag: 'Fase 7' },
-            { label: 'Riwayat & Nilai', icon: History, phaseTag: 'Fase 7' },
-            { label: 'Peringkat Peserta', icon: Trophy, phaseTag: 'Fase 7' },
+            {
+                label: 'Paket & Jadwal CAT',
+                icon: CalendarClock,
+                href: route('student.cat.index'),
+                activePattern: '/siswa/cat',
+            },
+            {
+                label: 'Riwayat & Nilai',
+                icon: History,
+                href: route('student.cat.history'),
+                activePattern: '/siswa/cat/history',
+            },
+            {
+                label: 'Peringkat Peserta',
+                icon: Trophy,
+                href: route('student.cat.ranking'),
+                activePattern: '/siswa/cat/ranking',
+            },
         ],
     },
     {
