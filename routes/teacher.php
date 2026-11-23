@@ -1,11 +1,6 @@
 <?php
 
+use App\Http\Controllers\Teacher\DashboardController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Guru / Pengajar Routes (/guru/*)
-|--------------------------------------------------------------------------
-| Seluruh rute pada berkas ini akan diproteksi middleware ['auth', 'active', 'role:guru']
-| sejak Fase 2 (Autentikasi & RBAC).
-*/
+Route::get('/dashboard', DashboardController::class)->name('dashboard');

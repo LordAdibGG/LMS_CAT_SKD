@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     ArrowUpRight,
     BookOpen,
@@ -101,7 +101,7 @@ const googleServices = [
     },
 ];
 
-export default function Welcome({ system, examBlueprint, features }: WelcomeProps) {
+export default function Welcome({ auth, system, examBlueprint, features }: WelcomeProps) {
     const totalQuestions = examBlueprint.reduce((sum, item) => sum + item.questionCount, 0);
     const totalMaxScore = examBlueprint.reduce((sum, item) => sum + item.maxScore, 0);
 
@@ -130,17 +130,23 @@ export default function Welcome({ system, examBlueprint, features }: WelcomeProp
                         </nav>
 
                         <div className="flex items-center gap-2.5">
-                            <Badge variant={system.dbConnected ? 'success' : 'destructive'}>
-                                <span
-                                    className={`size-1.5 rounded-full ${
-                                        system.dbConnected ? 'bg-emerald' : 'bg-danger'
-                                    }`}
-                                />
-                                {system.dbConnected ? 'MySQL Terhubung' : 'MySQL Terputus'}
-                            </Badge>
-                            <Button asChild size="sm" variant="outline" className="hidden sm:inline-flex">
-                                <a href="#status-sistem">Status Fondasi</a>
-                            </Button>
+                            {auth.user ? (
+                                <Button asChild size="sm">
+                                    <Link href={auth.user.dashboard_url || route('home')}>
+                                        Dashboard {auth.user.role_label?.split(' ')[0]}
+                                        <ArrowUpRight className="size-4" />
+                                    </Link>
+                                </Button>
+                            ) : (
+                                <>
+                                    <Button asChild size="sm" variant="ghost">
+                                        <Link href={route('login')}>Masuk</Link>
+                                    </Button>
+                                    <Button asChild size="sm">
+                                        <Link href={route('register')}>Daftar Siswa</Link>
+                                    </Button>
+                                </>
+                            )}
                         </div>
                     </div>
                 </header>
@@ -153,7 +159,7 @@ export default function Welcome({ system, examBlueprint, features }: WelcomeProp
                                 <div className="lg:col-span-7">
                                     <FadeIn delay={0.02}>
                                         <div className="mb-5 flex flex-wrap items-center gap-2">
-                                            <Badge variant="default">Fase 1 Terpasang & Terverifikasi</Badge>
+                                            <Badge variant="default">Platform LMS & CAT CPNS Terintegrasi</Badge>
                                             <Badge variant="gold">Zona Waktu {system.timezone}</Badge>
                                         </div>
                                     </FadeIn>
@@ -176,15 +182,26 @@ export default function Welcome({ system, examBlueprint, features }: WelcomeProp
 
                                     <FadeIn delay={0.2}>
                                         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                                            <Button asChild size="lg">
-                                                <a href="#struktur-cat">
-                                                    Lihat Spesifikasi Mesin CAT
-                                                    <ArrowUpRight className="size-4" />
-                                                </a>
-                                            </Button>
-                                            <Button asChild size="lg" variant="outline">
-                                                <a href="#aktor">Jelajahi Hak Akses Aktor</a>
-                                            </Button>
+                                            {auth.user ? (
+                                                <Button asChild size="lg">
+                                                    <Link href={auth.user.dashboard_url || route('home')}>
+                                                        Buka Dashboard Saya
+                                                        <ArrowUpRight className="size-4" />
+                                                    </Link>
+                                                </Button>
+                                            ) : (
+                                                <>
+                                                    <Button asChild size="lg">
+                                                        <Link href={route('register')}>
+                                                            Daftar Akun Peserta
+                                                            <ArrowUpRight className="size-4" />
+                                                        </Link>
+                                                    </Button>
+                                                    <Button asChild size="lg" variant="outline">
+                                                        <Link href={route('login')}>Masuk ke Platform</Link>
+                                                    </Button>
+                                                </>
+                                            )}
                                         </div>
                                     </FadeIn>
                                 </div>
@@ -240,9 +257,9 @@ export default function Welcome({ system, examBlueprint, features }: WelcomeProp
                                         </dl>
 
                                         <div className="mt-4 rounded-xl border border-emerald/20 bg-emerald-soft/70 px-3.5 py-2.5 text-xs leading-relaxed text-emerald">
-                                            <span className="font-semibold">Fase 1 selesai:</span> fondasi Laravel 13,
-                                            React 19, TypeScript, Tailwind CSS v4, shadcn/ui, Framer Motion, dan MySQL
-                                            aktif dalam satu arsitektur terpadu.
+                                            <span className="font-semibold">Status aktif:</span> Database MySQL
+                                            ternormalisasi, autentikasi 3 aktor, RBAC backend, dan 115 soal standar SKD
+                                            telah siap digunakan.
                                         </div>
                                     </div>
                                 </FadeIn>

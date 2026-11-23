@@ -10,6 +10,7 @@ export interface AuthUser {
     role_label?: string;
     avatar_url?: string | null;
     is_active?: boolean;
+    dashboard_url?: string;
 }
 
 export interface FlashMessages {
