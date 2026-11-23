@@ -3,7 +3,6 @@ import {
     CalendarClock,
     ClipboardList,
     FileQuestion,
-    FileText,
     History,
     LayoutDashboard,
     MonitorCheck,
@@ -34,10 +33,30 @@ const studentNavGroups: NavGroup[] = [
     {
         title: 'Pembelajaran LMS',
         items: [
-            { label: 'Katalog Materi', icon: BookOpen, phaseTag: 'Fase 6' },
-            { label: 'Video & Modul PDF', icon: Video, phaseTag: 'Fase 6' },
-            { label: 'Tugas Saya', icon: ClipboardList, phaseTag: 'Fase 6' },
-            { label: 'Kuis Latihan', icon: FileQuestion, phaseTag: 'Fase 6' },
+            {
+                label: 'Katalog Materi',
+                icon: BookOpen,
+                href: route('student.materials.index'),
+                activePattern: '/siswa/materials',
+            },
+            {
+                label: 'Video & Modul PDF',
+                icon: Video,
+                href: route('student.library.index'),
+                activePattern: '/siswa/library',
+            },
+            {
+                label: 'Tugas Saya',
+                icon: ClipboardList,
+                href: route('student.assignments.index'),
+                activePattern: '/siswa/assignments',
+            },
+            {
+                label: 'Kuis Latihan',
+                icon: FileQuestion,
+                href: route('student.quizzes.index'),
+                activePattern: '/siswa/quizzes',
+            },
         ],
     },
     {
@@ -52,8 +71,12 @@ const studentNavGroups: NavGroup[] = [
     {
         title: 'Akun',
         items: [
-            { label: 'Profil & Target CPNS', icon: UserCircle2, phaseTag: 'Fase 6' },
-            { label: 'Panduan Ujian', icon: FileText, phaseTag: 'Fase 7' },
+            {
+                label: 'Profil & Target CPNS',
+                icon: UserCircle2,
+                href: route('student.profile.edit'),
+                activePattern: '/siswa/profile',
+            },
         ],
     },
 ];
