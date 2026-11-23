@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
             CategoryAndLmsSeeder::class,
             CatQuestionBankSeeder::class,
             AnnouncementSeeder::class,
+            DemoLearningAndCatResultSeeder::class,
         ]);
     }
 }

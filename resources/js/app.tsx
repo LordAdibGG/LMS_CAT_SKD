@@ -6,6 +6,8 @@ import { MotionConfig } from 'framer-motion';
 import type { ComponentType } from 'react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ToastProvider } from '@/components/common/ToastProvider';
+import { TooltipProvider } from '@/components/ui/tooltip';
 
 interface PageModule {
     default: ComponentType<Record<string, unknown>>;
@@ -30,7 +32,11 @@ createInertiaApp({
         createRoot(el).render(
             <StrictMode>
                 <MotionConfig reducedMotion="user">
-                    <App {...props} />
+                    <TooltipProvider delayDuration={200}>
+                        <ToastProvider>
+                            <App {...props} />
+                        </ToastProvider>
+                    </TooltipProvider>
                 </MotionConfig>
             </StrictMode>,
         );
