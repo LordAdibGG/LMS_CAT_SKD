@@ -1,0 +1,103 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.ts';
+@source '../js/**/*.tsx';
+
+@theme {
+    /* Typography */
+    --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+    /* AbdiPraja Brand & Semantic Palette (Anti-AI-Slop) */
+    --color-canvas: #F8F7F4;
+    --color-surface: #FFFFFF;
+    --color-surface-subtle: #F2F0EA;
+    --color-border: #E5E3DC;
+    --color-border-strong: #D3CFC5;
+
+    --color-ink: #141923;
+    --color-ink-muted: #525B6B;
+    --color-ink-subtle: #768091;
+
+    --color-primary: #0F2942;
+    --color-primary-hover: #173A5C;
+    --color-primary-foreground: #FFFFFF;
+
+    --color-accent: #B83B2A;
+    --color-accent-hover: #9C2F20;
+    --color-accent-foreground: #FFFFFF;
+
+    --color-gold: #C58B2A;
+    --color-gold-soft: #FBF4E6;
+
+    --color-emerald: #157F56;
+    --color-emerald-soft: #EAF6F0;
+
+    --color-danger: #C23030;
+    --color-danger-soft: #FDECEC;
+
+    /* shadcn/ui semantic aliases */
+    --color-background: #F8F7F4;
+    --color-foreground: #141923;
+    --color-card: #FFFFFF;
+    --color-card-foreground: #141923;
+    --color-popover: #FFFFFF;
+    --color-popover-foreground: #141923;
+    --color-secondary: #EFECE5;
+    --color-secondary-foreground: #0F2942;
+    --color-muted: #F2F0EA;
+    --color-muted-foreground: #525B6B;
+    --color-destructive: #C23030;
+    --color-destructive-foreground: #FFFFFF;
+    --color-input: #D8D4CA;
+    --color-ring: #0F2942;
+
+    /* Radius */
+    --radius-sm: 0.375rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 1rem;
+}
+
+@layer base {
+    * {
+        border-color: var(--color-border);
+    }
+
+    html {
+        font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    h1, h2, h3, h4, .font-display {
+        font-family: var(--font-display);
+        letter-spacing: -0.02em;
+    }
+
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]) {
+        cursor: pointer;
+    }
+}
+
+.tabular-nums-strict {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+}
+
+/* Subtle institutional grid background for hero sections only */
+.bg-institutional-grid {
+    background-image:
+        linear-gradient(to right, rgba(15, 41, 66, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 41, 66, 0.045) 1px, transparent 1px);
+    background-size: 32px 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
