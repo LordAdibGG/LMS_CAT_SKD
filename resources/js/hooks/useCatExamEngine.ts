@@ -55,6 +55,7 @@ export function useCatExamEngine({
     const endsAtRef = useRef<number>(endsAtMs);
     const submittedRef = useRef<boolean>(false);
     const pendingQueueRef = useRef<Record<number, AnswerState>>({});
+    const answersRef = useRef<Record<number, AnswerState>>(answers);
 
     const computeRemaining = useCallback(() => {
         const serverNowEstimate = Date.now() + clockOffsetRef.current;
@@ -129,25 +130,23 @@ export function useCatExamEngine({
 
     const saveAnswer = useCallback(
         (questionId: number, patch: Partial<AnswerState>) => {
-            setAnswers((prev) => {
-                const current = prev[questionId] ?? { option_id: null, is_doubtful: false };
-                const next: AnswerState = { ...current, ...patch };
-                const updated = { ...prev, [questionId]: next };
+            const current = answersRef.current[questionId] ?? { option_id: null, is_doubtful: false };
+            const next: AnswerState = { ...current, ...patch };
+            const updated = { ...answersRef.current, [questionId]: next };
+            answersRef.current = updated;
+            setAnswers(updated);
 
-                // Enqueue & fire autosave ke server secara asinkron
-                pendingQueueRef.current[questionId] = next;
-                persistQueueToStorage();
-                setSaveStatus(navigator.onLine ? 'saving' : 'offline');
+            // Enqueue & fire autosave ke server secara asinkron di luar updater state
+            pendingQueueRef.current[questionId] = next;
+            persistQueueToStorage();
+            setSaveStatus(navigator.onLine ? 'saving' : 'offline');
 
-                void sendSingleAnswer(questionId, next).then((ok) => {
-                    if (ok && Object.keys(pendingQueueRef.current).length === 0) {
-                        setSaveStatus('saved');
-                    } else if (!ok) {
-                        setSaveStatus(navigator.onLine ? 'error' : 'offline');
-                    }
-                });
-
-                return updated;
+            void sendSingleAnswer(questionId, next).then((ok) => {
+                if (ok && Object.keys(pendingQueueRef.current).length === 0) {
+                    setSaveStatus('saved');
+                } else if (!ok) {
+                    setSaveStatus(navigator.onLine ? 'error' : 'offline');
+                }
             });
         },
         [persistQueueToStorage, sendSingleAnswer],

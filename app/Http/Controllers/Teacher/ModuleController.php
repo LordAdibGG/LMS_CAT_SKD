@@ -60,12 +60,16 @@ class ModuleController extends Controller
     {
         $validated = $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'material_id' => ['nullable', 'integer', 'exists:learning_materials,id'],
+            'material_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('learning_materials', 'id')->where('teacher_id', $request->user()->id),
+            ],
             'title' => ['required', 'string', 'min:3', 'max:200'],
             'description' => ['nullable', 'string', 'max:1000'],
             'source_type' => ['required', Rule::in(['upload', 'google_drive'])],
             'pdf_file' => ['required_if:source_type,upload', 'nullable', 'file', 'mimes:pdf', 'max:10240'],
-            'external_url' => ['required_if:source_type,google_drive', 'nullable', 'url', 'max:500'],
+            'external_url' => ['required_if:source_type,google_drive', 'nullable', 'url:http,https', 'max:500'],
         ], [
             'pdf_file.required_if' => 'File modul PDF wajib diunggah untuk tipe Unggah PDF.',
             'pdf_file.mimes' => 'Hanya file berformat PDF yang diizinkan.',
@@ -109,10 +113,14 @@ class ModuleController extends Controller
 
         $validated = $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'material_id' => ['nullable', 'integer', 'exists:learning_materials,id'],
+            'material_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('learning_materials', 'id')->where('teacher_id', $request->user()->id),
+            ],
             'title' => ['required', 'string', 'min:3', 'max:200'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'external_url' => ['nullable', 'url', 'max:500'],
+            'external_url' => ['nullable', 'url:http,https', 'max:500'],
         ]);
 
         $module->update([

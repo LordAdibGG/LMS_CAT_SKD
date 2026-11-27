@@ -65,13 +65,16 @@ class LibraryController extends Controller
 
     public function downloadModule(MaterialFile $module): BinaryFileResponse|RedirectResponse
     {
-        $module->increment('download_count');
-
         if ($module->source_type === 'google_drive' && $module->external_url) {
+            $scheme = strtolower((string) parse_url($module->external_url, PHP_URL_SCHEME));
+            abort_unless(in_array($scheme, ['http', 'https'], true), 400);
+            $module->increment('download_count');
+
             return redirect()->away($module->external_url);
         }
 
         abort_if(! $module->file_path || ! Storage::disk('local')->exists($module->file_path), 404);
+        $module->increment('download_count');
 
         return response()->download(
             Storage::disk('local')->path($module->file_path),

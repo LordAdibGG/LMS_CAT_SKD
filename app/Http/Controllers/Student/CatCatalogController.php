@@ -70,10 +70,22 @@ class CatCatalogController extends Controller
 
         $packages = ExamPackage::query()
             ->where('status', 'published')
+            ->with('schedules:id,exam_package_id,enrollment_type,access_token,status,start_at,end_at')
             ->withCount('questions')
             ->having('questions_count', '>', 0)
             ->latest('created_at')
             ->get()
+            ->filter(function (ExamPackage $p): bool {
+                if ($p->schedules->isEmpty()) {
+                    return true;
+                }
+
+                return $p->schedules->contains(
+                    fn (ExamSchedule $s): bool => $s->enrollment_type === 'open'
+                        && empty($s->access_token)
+                        && $s->isCurrentlyOpen(),
+                );
+            })
             ->map(function (ExamPackage $p) use ($activeByPackage): array {
                 $active = $activeByPackage->get($p->id);
 

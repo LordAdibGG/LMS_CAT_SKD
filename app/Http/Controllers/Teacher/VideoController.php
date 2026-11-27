@@ -9,6 +9,7 @@ use App\Models\LearningVideo;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -126,10 +127,14 @@ class VideoController extends Controller
     {
         return $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'material_id' => ['nullable', 'integer', 'exists:learning_materials,id'],
+            'material_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('learning_materials', 'id')->where('teacher_id', $request->user()->id),
+            ],
             'title' => ['required', 'string', 'min:4', 'max:200'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'video_url' => ['required', 'url', 'max:500'],
+            'video_url' => ['required', 'url:http,https', 'max:500'],
             'duration_minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
             'is_published' => ['boolean'],
         ]);

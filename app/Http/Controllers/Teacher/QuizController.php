@@ -236,7 +236,11 @@ class QuizController extends Controller
     {
         return $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'material_id' => ['nullable', 'integer', 'exists:learning_materials,id'],
+            'material_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('learning_materials', 'id')->where('teacher_id', $request->user()->id),
+            ],
             'title' => ['required', 'string', 'min:4', 'max:200'],
             'description' => ['nullable', 'string', 'max:1000'],
             'quiz_type' => ['required', Rule::in(['quiz', 'practice'])],
@@ -244,7 +248,7 @@ class QuizController extends Controller
             'max_attempts' => ['required', 'integer', 'min:1', 'max:20'],
             'passing_score' => ['required', 'integer', 'min:10', 'max:100'],
             'show_explanation' => ['boolean'],
-            'google_form_url' => ['nullable', 'url', 'max:500'],
+            'google_form_url' => ['nullable', 'url:http,https', 'max:500'],
             'is_published' => ['boolean'],
         ]);
     }

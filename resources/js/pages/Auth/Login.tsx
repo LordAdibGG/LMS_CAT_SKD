@@ -163,12 +163,14 @@ export default function Login({ status, features }: LoginProps) {
                 </p>
             )}
 
-            <p className="mt-6 text-center text-sm text-ink-muted">
-                Belum memiliki akun peserta?{' '}
-                <Link href={route('register')} className="font-semibold text-primary hover:underline">
-                    Daftar sebagai Siswa
-                </Link>
-            </p>
+            {features.studentRegistration !== false && (
+                <p className="mt-6 text-center text-sm text-ink-muted">
+                    Belum memiliki akun peserta?{' '}
+                    <Link href={route('register')} className="font-semibold text-primary hover:underline">
+                        Daftar sebagai Siswa
+                    </Link>
+                </p>
+            )}
         </GuestAuthLayout>
     );
 }

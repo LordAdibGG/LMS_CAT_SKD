@@ -30,6 +30,8 @@ class CatSessionService
         if ($schedule) {
             abort_unless($schedule->exam_package_id === $package->id, 404);
             $this->validateScheduleEligibility($student, $schedule, $accessToken);
+        } else {
+            $this->validateUnscheduledAccess($package);
         }
 
         return DB::transaction(function () use ($student, $package, $schedule, $request): ExamSession {
@@ -126,6 +128,31 @@ class CatSessionService
                     'access_token' => 'Token akses ujian tidak sesuai. Periksa kembali token dari pengawas/Admin.',
                 ]);
             }
+        }
+    }
+
+    /**
+     * Cegah bypass jadwal bertoken/terbatas: jika paket memiliki jadwal terdaftar,
+     * akses langsung tanpa schedule_id hanya diizinkan apabila ada minimal satu jadwal
+     * publik terbuka tanpa token akses (atau jika paket memang tidak dijadwalkan sama sekali).
+     */
+    private function validateUnscheduledAccess(ExamPackage $package): void
+    {
+        $schedules = $package->schedules()->get();
+        if ($schedules->isEmpty()) {
+            return;
+        }
+
+        $hasOpenTokenFreeSchedule = $schedules->contains(
+            fn (ExamSchedule $s): bool => $s->enrollment_type === 'open'
+                && empty($s->access_token)
+                && $s->isCurrentlyOpen(),
+        );
+
+        if (! $hasOpenTokenFreeSchedule) {
+            throw ValidationException::withMessages([
+                'schedule' => 'Paket ujian ini dikunci oleh jadwal resmi (memerlukan sesi aktif atau token akses).',
+            ]);
         }
     }
 

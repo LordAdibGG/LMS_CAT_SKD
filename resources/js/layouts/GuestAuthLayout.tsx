@@ -13,6 +13,13 @@ interface GuestAuthLayoutProps {
 export function GuestAuthLayout({ title, subtitle, children }: GuestAuthLayoutProps) {
     return (
         <div className="grid min-h-screen bg-canvas lg:grid-cols-12">
+            <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white focus:shadow-lg"
+            >
+                Lewati ke formulir utama
+            </a>
+
             {/* Left Institutional Panel (Desktop) */}
             <aside className="relative hidden flex-col justify-between overflow-hidden bg-primary px-10 py-10 text-white lg:col-span-5 lg:flex xl:px-14">
                 <div
@@ -64,20 +71,23 @@ export function GuestAuthLayout({ title, subtitle, children }: GuestAuthLayoutPr
             </aside>
 
             {/* Right Form Workspace */}
-            <main className="flex flex-col justify-between px-4 py-8 sm:px-8 lg:col-span-7 lg:px-14 lg:py-12">
-                <div className="flex items-center justify-between lg:justify-end">
-                    <Link href={route('home')} className="lg:hidden">
-                        <BrandLogo showTagline />
+            <main
+                id="main-content"
+                className="flex min-w-0 flex-col justify-between overflow-x-clip px-3.5 py-7 sm:px-8 sm:py-8 lg:col-span-7 lg:px-14 lg:py-12"
+            >
+                <div className="flex items-center justify-between gap-2 lg:justify-end">
+                    <Link href={route('home')} className="min-w-0 shrink lg:hidden">
+                        <BrandLogo />
                     </Link>
                     <Link
                         href={route('home')}
-                        className="text-xs font-medium text-ink-muted transition-colors hover:text-primary"
+                        className="shrink-0 text-xs font-medium text-ink-muted transition-colors hover:text-primary"
                     >
                         Kembali ke Beranda
                     </Link>
                 </div>
 
-                <div className="mx-auto my-8 w-full max-w-md">
+                <div className="mx-auto my-8 w-full max-w-md min-w-0">
                     <FadeIn>
                         <div className="mb-6">
                             <h1 className="font-display text-2xl font-extrabold tracking-tight text-primary sm:text-3xl">
@@ -86,7 +96,7 @@ export function GuestAuthLayout({ title, subtitle, children }: GuestAuthLayoutPr
                             <p className="mt-2 text-sm leading-relaxed text-ink-muted">{subtitle}</p>
                         </div>
 
-                        <div className="rounded-2xl border border-border bg-surface p-6 shadow-[0_8px_28px_-14px_rgba(15,41,66,0.12)] sm:p-7">
+                        <div className="rounded-2xl border border-border bg-surface p-4.5 shadow-[0_8px_28px_-14px_rgba(15,41,66,0.12)] sm:p-7">
                             {children}
                         </div>
                     </FadeIn>

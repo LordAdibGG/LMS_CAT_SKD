@@ -246,6 +246,7 @@ export function AppShell({ theme, roleBadge, navGroups, pageTitle, children }: A
                                     <Link
                                         href={item.href}
                                         onClick={onNavigate}
+                                        aria-current={active ? 'page' : undefined}
                                         className={cn(
                                             'flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-all duration-150',
                                             isCompact && 'justify-center px-2',
@@ -303,6 +304,13 @@ export function AppShell({ theme, roleBadge, navGroups, pageTitle, children }: A
 
     return (
         <div className="flex min-h-screen bg-canvas text-ink">
+            <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white focus:shadow-lg"
+            >
+                Lewati ke konten utama
+            </a>
+
             {/* Desktop Sidebar */}
             <aside
                 className={cn(
@@ -423,7 +431,10 @@ export function AppShell({ theme, roleBadge, navGroups, pageTitle, children }: A
                     </div>
                 </header>
 
-                <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+                <main
+                    id="main-content"
+                    className="mx-auto w-full max-w-7xl min-w-0 flex-1 overflow-x-clip px-4 py-6 sm:px-6 lg:px-8"
+                >
                     <PageTransition>{children}</PageTransition>
                 </main>
             </div>

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,20 +21,18 @@ class PasswordResetLinkController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', 'email', 'max:180'],
         ], [
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format alamat email tidak valid.',
         ]);
 
-        $status = Password::sendResetLink($request->only('email'));
+        // Kirim tautan jika email terdaftar, namun selalu kembalikan respons netral (anti-account-enumeration)
+        Password::sendResetLink($request->only('email'));
 
-        if ($status === Password::RESET_LINK_SENT) {
-            return back()->with('status', 'Tautan atur ulang kata sandi telah dikirim ke alamat email Anda.');
-        }
-
-        throw ValidationException::withMessages([
-            'email' => 'Kami tidak menemukan akun dengan alamat email tersebut.',
-        ]);
+        return back()->with(
+            'status',
+            'Jika alamat email tersebut terdaftar pada sistem kami, tautan atur ulang kata sandi telah dikirim.',
+        );
     }
 }

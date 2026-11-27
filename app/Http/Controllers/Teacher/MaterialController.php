@@ -242,7 +242,7 @@ class MaterialController extends Controller
             'title' => ['required', 'string', 'min:4', 'max:200'],
             'summary' => ['nullable', 'string', 'max:500'],
             'content' => ['required', 'string', 'min:20'],
-            'meet_url' => ['nullable', 'url', 'max:500'],
+            'meet_url' => ['nullable', 'url:http,https', 'max:500'],
             'scheduled_at' => ['nullable', 'date'],
             'status' => ['required', Rule::in(['draft', 'published', 'archived'])],
             'estimated_minutes' => ['required', 'integer', 'min:5', 'max:360'],

@@ -116,10 +116,17 @@ export default function Welcome({ auth, system, platformStats, examBlueprint, fe
             <Head title="Platform LMS & CAT CPNS Terpadu" />
 
             <div className="min-h-screen bg-canvas text-ink">
+                <a
+                    href="#beranda"
+                    className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white focus:shadow-lg"
+                >
+                    Lewati ke konten utama
+                </a>
+
                 {/* Top Navigation */}
                 <header className="sticky top-0 z-30 border-b border-border/90 bg-canvas/90 backdrop-blur-md">
-                    <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-                        <a href="#beranda" className="focus-visible:outline-none">
+                    <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
+                        <a href="#beranda" className="min-w-0 shrink focus-visible:outline-none">
                             <BrandLogo showTagline />
                         </a>
 
@@ -145,12 +152,17 @@ export default function Welcome({ auth, system, platformStats, examBlueprint, fe
                                 </Button>
                             ) : (
                                 <>
-                                    <Button asChild size="sm" variant="ghost">
+                                    <Button asChild size="sm" variant="ghost" className="px-2.5 sm:px-3">
                                         <Link href={route('login')}>Masuk</Link>
                                     </Button>
-                                    <Button asChild size="sm">
-                                        <Link href={route('register')}>Daftar Siswa</Link>
-                                    </Button>
+                                    {features.studentRegistration !== false && (
+                                        <Button asChild size="sm" className="px-2.5 sm:px-3.5">
+                                            <Link href={route('register')}>
+                                                <span className="sm:hidden">Daftar</span>
+                                                <span className="hidden sm:inline">Daftar Siswa</span>
+                                            </Link>
+                                        </Button>
+                                    )}
                                 </>
                             )}
                         </div>
@@ -197,12 +209,14 @@ export default function Welcome({ auth, system, platformStats, examBlueprint, fe
                                                 </Button>
                                             ) : (
                                                 <>
-                                                    <Button asChild size="lg">
-                                                        <Link href={route('register')}>
-                                                            Daftar Akun Peserta
-                                                            <ArrowUpRight className="size-4" />
-                                                        </Link>
-                                                    </Button>
+                                                    {features.studentRegistration !== false && (
+                                                        <Button asChild size="lg">
+                                                            <Link href={route('register')}>
+                                                                Daftar Akun Peserta
+                                                                <ArrowUpRight className="size-4" />
+                                                            </Link>
+                                                        </Button>
+                                                    )}
                                                     <Button asChild size="lg" variant="outline">
                                                         <Link href={route('login')}>Masuk ke Platform</Link>
                                                     </Button>

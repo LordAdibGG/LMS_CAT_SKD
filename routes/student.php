@@ -38,7 +38,9 @@ Route::get('/quizzes/{quiz}/attempts/{attempt}/result', [QuizController::class, 
 // Mesin Ujian CAT CPNS Online
 Route::get('/cat', [CatCatalogController::class, 'index'])->name('cat.index');
 Route::get('/cat/packages/{examPackage}/instructions', [CatCatalogController::class, 'instructions'])->name('cat.instructions');
-Route::post('/cat/packages/{examPackage}/start', [CatExamController::class, 'start'])->name('cat.start');
+Route::post('/cat/packages/{examPackage}/start', [CatExamController::class, 'start'])
+    ->middleware('throttle:20,1')
+    ->name('cat.start');
 Route::get('/cat/sessions/{examSession}', [CatExamController::class, 'take'])->name('cat.exam');
 Route::post('/cat/sessions/{examSession}/answer', [CatExamController::class, 'saveAnswer'])
     ->middleware('throttle:180,1')

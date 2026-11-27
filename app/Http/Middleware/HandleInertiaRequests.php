@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -50,8 +51,10 @@ class HandleInertiaRequests extends Middleware
                 'info' => fn () => $request->session()->get('info'),
             ],
             'features' => [
-                'googleOAuth' => filled(config('services.google.client_id'))
+                'googleOAuth' => Setting::getBool('google_oauth_enabled', true)
+                    && filled(config('services.google.client_id'))
                     && filled(config('services.google.client_secret')),
+                'studentRegistration' => Setting::getBool('allow_student_registration', true),
             ],
         ];
     }

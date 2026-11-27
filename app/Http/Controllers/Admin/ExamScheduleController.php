@@ -170,7 +170,7 @@ class ExamScheduleController extends Controller
             'participant_ids' => ['array'],
             'participant_ids.*' => ['integer', 'exists:users,id'],
             'access_token' => ['nullable', 'string', 'max:32'],
-            'meet_url' => ['nullable', 'url', 'max:500'],
+            'meet_url' => ['nullable', 'url:http,https', 'max:500'],
             'status' => ['required', Rule::in(['scheduled', 'ongoing', 'completed', 'cancelled'])],
         ], [
             'end_at.after' => 'Waktu selesai ujian harus lebih lambat daripada waktu mulai.',

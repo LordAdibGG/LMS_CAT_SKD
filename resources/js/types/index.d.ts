@@ -32,6 +32,7 @@ export interface SharedPageProps {
     flash: FlashMessages;
     features: {
         googleOAuth: boolean;
+        studentRegistration?: boolean;
     };
     [key: string]: unknown;
 }

@@ -32,8 +32,17 @@ class Setting extends Model
 
     public static function getValue(string $key, mixed $default = null): mixed
     {
-        $setting = static::query()->where('key', $key)->first();
+        try {
+            $setting = static::query()->where('key', $key)->first();
 
-        return $setting ? $setting->typedValue() : $default;
+            return $setting ? $setting->typedValue() : $default;
+        } catch (\Throwable) {
+            return $default;
+        }
+    }
+
+    public static function getBool(string $key, bool $default = true): bool
+    {
+        return (bool) static::getValue($key, $default);
     }
 }

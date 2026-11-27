@@ -1,6 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight, Clock, Send } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -29,44 +29,101 @@ interface QuizTakeProps extends SharedPageProps {
     attempt: {
         id: number;
         remaining_seconds: number;
+        expires_at_ms?: number | null;
+        server_now_ms?: number;
     };
     questions: QuizQuestionPayload[];
 }
 
 export default function StudentQuizTake({ quiz, attempt, questions }: QuizTakeProps) {
+    const storageKey = `abdipraja_quiz_attempt_${attempt.id}`;
+
     const [currentIdx, setCurrentIdx] = useState(0);
-    const [answers, setAnswers] = useState<Record<number, number>>({});
-    const [remaining, setRemaining] = useState(attempt.remaining_seconds);
+    const [answers, setAnswers] = useState<Record<number, number>>(() => {
+        try {
+            const saved = window.sessionStorage.getItem(storageKey);
+            if (saved) {
+                const parsed = JSON.parse(saved) as Record<string, number>;
+                const hydrated: Record<number, number> = {};
+                for (const [qId, optId] of Object.entries(parsed)) {
+                    hydrated[Number(qId)] = Number(optId);
+                }
+                return hydrated;
+            }
+        } catch {
+            // Abaikan bila sessionStorage dibatasi
+        }
+        return {};
+    });
+
+    const answersRef = useRef<Record<number, number>>(answers);
+    const deadlineMsRef = useRef<number>(
+        attempt.expires_at_ms && attempt.server_now_ms
+            ? Date.now() + Math.max(0, attempt.expires_at_ms - attempt.server_now_ms)
+            : Date.now() + attempt.remaining_seconds * 1000,
+    );
+
+    const computeRemaining = useCallback(() => {
+        return Math.max(0, Math.ceil((deadlineMsRef.current - Date.now()) / 1000));
+    }, []);
+
+    const [remaining, setRemaining] = useState<number>(() => computeRemaining());
     const [confirmOpen, setConfirmOpen] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const submittedRef = useRef(false);
 
-    const submitQuiz = () => {
+    const selectOption = (questionId: number, optionId: number) => {
+        setAnswers((prev) => {
+            const next = { ...prev, [questionId]: optionId };
+            answersRef.current = next;
+            try {
+                window.sessionStorage.setItem(storageKey, JSON.stringify(next));
+            } catch {
+                // Abaikan kuota storage
+            }
+            return next;
+        });
+    };
+
+    const submitQuiz = useCallback(() => {
         if (submittedRef.current) return;
         submittedRef.current = true;
         setSubmitting(true);
+
+        const latestAnswers = answersRef.current;
+
         router.post(
             route('student.quizzes.submit', [quiz.id, attempt.id]),
-            { answers },
-            { onFinish: () => setSubmitting(false) },
+            { answers: latestAnswers },
+            {
+                onSuccess: () => {
+                    try {
+                        window.sessionStorage.removeItem(storageKey);
+                    } catch {
+                        // Abaikan
+                    }
+                },
+                onError: () => {
+                    submittedRef.current = false;
+                },
+                onFinish: () => setSubmitting(false),
+            },
         );
-    };
+    }, [attempt.id, quiz.id, storageKey]);
 
     useEffect(() => {
         const timer = window.setInterval(() => {
-            setRemaining((prev) => {
-                if (prev <= 1) {
-                    window.clearInterval(timer);
-                    submitQuiz();
-                    return 0;
-                }
-                return prev - 1;
-            });
+            const nextRemaining = computeRemaining();
+            setRemaining(nextRemaining);
+
+            if (nextRemaining <= 0 && !submittedRef.current) {
+                window.clearInterval(timer);
+                submitQuiz();
+            }
         }, 1000);
 
         return () => window.clearInterval(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [computeRemaining, submitQuiz]);
 
     const current = questions[currentIdx];
     const answeredCount = Object.keys(answers).length;
@@ -121,9 +178,7 @@ export default function StudentQuizTake({ quiz, attempt, questions }: QuizTakePr
                                             <button
                                                 key={opt.id}
                                                 type="button"
-                                                onClick={() =>
-                                                    setAnswers((prev) => ({ ...prev, [current.id]: opt.id }))
-                                                }
+                                                onClick={() => selectOption(current.id, opt.id)}
                                                 className={`flex w-full items-start gap-3 rounded-xl border p-3.5 text-left text-sm transition-colors ${
                                                     selected
                                                         ? 'border-primary bg-primary/8 text-primary'
@@ -183,6 +238,7 @@ export default function StudentQuizTake({ quiz, attempt, questions }: QuizTakePr
                                         <button
                                             key={q.id}
                                             type="button"
+                                            aria-label={`Pilih pertanyaan nomor ${idx + 1}`}
                                             onClick={() => setCurrentIdx(idx)}
                                             className={`h-10 rounded-lg border font-mono text-xs font-bold transition-colors ${
                                                 isCurrent

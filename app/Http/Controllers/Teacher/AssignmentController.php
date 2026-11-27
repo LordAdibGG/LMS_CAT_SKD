@@ -228,11 +228,15 @@ class AssignmentController extends Controller
     {
         return $request->validate([
             'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'material_id' => ['nullable', 'integer', 'exists:learning_materials,id'],
+            'material_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('learning_materials', 'id')->where('teacher_id', $request->user()->id),
+            ],
             'title' => ['required', 'string', 'min:4', 'max:200'],
             'description' => ['required', 'string', 'min:10'],
             'attachment' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
-            'google_form_url' => ['nullable', 'url', 'max:500'],
+            'google_form_url' => ['nullable', 'url:http,https', 'max:500'],
             'due_at' => ['required', 'date'],
             'max_score' => ['required', 'integer', 'min:10', 'max:1000'],
             'is_published' => ['boolean'],

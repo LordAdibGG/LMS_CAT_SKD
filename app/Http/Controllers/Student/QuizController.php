@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Quiz;
 use App\Models\QuizAnswer;
 use App\Models\QuizAttempt;
+use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class QuizController extends Controller
     public function index(Request $request): Response
     {
         $student = $request->user();
+        $this->expireStaleAttemptsForStudent($student->id);
 
         $attemptsByQuiz = QuizAttempt::query()
             ->where('student_id', $student->id)
@@ -37,6 +39,7 @@ class QuizController extends Controller
             ->paginate(12)
             ->through(function (Quiz $q) use ($attemptsByQuiz): array {
                 $myAttempts = $attemptsByQuiz->get($q->id, collect());
+                $completed = $myAttempts->whereIn('status', ['submitted', 'expired']);
                 $submitted = $myAttempts->where('status', 'submitted');
                 $activeAttempt = $myAttempts->firstWhere('status', 'in_progress');
 
@@ -52,11 +55,11 @@ class QuizController extends Controller
                     'passing_score' => $q->passing_score,
                     'questions_count' => $q->questions_count,
                     'google_form_url' => $q->google_form_url,
-                    'attempts_used' => $submitted->count(),
+                    'attempts_used' => $completed->count(),
                     'best_score' => $submitted->isNotEmpty() ? (float) $submitted->max('score') : null,
-                    'latest_attempt_id' => $submitted->first()?->id,
+                    'latest_attempt_id' => $completed->first()?->id,
                     'active_attempt_id' => $activeAttempt?->id,
-                    'can_start' => $q->questions_count > 0 && ($activeAttempt !== null || $submitted->count() < $q->max_attempts),
+                    'can_start' => $q->questions_count > 0 && ($activeAttempt !== null || $completed->count() < $q->max_attempts),
                 ];
             });
 
@@ -75,42 +78,66 @@ class QuizController extends Controller
             return back()->with('warning', 'Kuis ini belum memiliki pertanyaan.');
         }
 
-        // Lanjutkan attempt aktif jika masih berlangsung
-        $existingActive = QuizAttempt::query()
-            ->where('quiz_id', $quiz->id)
-            ->where('student_id', $student->id)
-            ->where('status', 'in_progress')
-            ->first();
+        $result = DB::transaction(function () use ($quiz, $student, $questionsCount): array {
+            // Kunci baris siswa untuk mencegah race condition klik ganda
+            User::query()->whereKey($student->id)->lockForUpdate()->first();
 
-        if ($existingActive) {
-            return redirect()->route('student.quizzes.take', [$quiz, $existingActive]);
-        }
+            $this->expireStaleAttemptsForStudent($student->id, $quiz->id);
 
-        $usedCount = QuizAttempt::query()
-            ->where('quiz_id', $quiz->id)
-            ->where('student_id', $student->id)
-            ->whereIn('status', ['submitted', 'expired'])
-            ->count();
+            $existingActive = QuizAttempt::query()
+                ->where('quiz_id', $quiz->id)
+                ->where('student_id', $student->id)
+                ->where('status', 'in_progress')
+                ->first();
 
-        if ($usedCount >= $quiz->max_attempts) {
+            if ($existingActive) {
+                return ['ok' => true, 'attempt' => $existingActive];
+            }
+
+            $usedCount = QuizAttempt::query()
+                ->where('quiz_id', $quiz->id)
+                ->where('student_id', $student->id)
+                ->whereIn('status', ['submitted', 'expired'])
+                ->count();
+
+            if ($usedCount >= $quiz->max_attempts) {
+                return ['ok' => false, 'attempt' => null];
+            }
+
+            $attempt = QuizAttempt::query()->create([
+                'quiz_id' => $quiz->id,
+                'student_id' => $student->id,
+                'started_at' => now(),
+                'expires_at' => now()->addMinutes($quiz->duration_minutes),
+                'status' => 'in_progress',
+                'total_questions' => $questionsCount,
+            ]);
+
+            return ['ok' => true, 'attempt' => $attempt];
+        });
+
+        if (! $result['ok'] || ! $result['attempt']) {
             return back()->with('error', "Anda telah mencapai batas maksimal {$quiz->max_attempts} kali percobaan untuk kuis ini.");
         }
 
-        $attempt = QuizAttempt::query()->create([
-            'quiz_id' => $quiz->id,
-            'student_id' => $student->id,
-            'started_at' => now(),
-            'expires_at' => now()->addMinutes($quiz->duration_minutes),
-            'status' => 'in_progress',
-            'total_questions' => $questionsCount,
-        ]);
-
-        return redirect()->route('student.quizzes.take', [$quiz, $attempt]);
+        return redirect()->route('student.quizzes.take', [$quiz, $result['attempt']]);
     }
 
     public function take(Request $request, Quiz $quiz, QuizAttempt $attempt): Response|RedirectResponse
     {
         abort_unless($attempt->student_id === $request->user()->id && $attempt->quiz_id === $quiz->id, 403);
+
+        if ($attempt->status === 'in_progress' && $attempt->expires_at && now()->greaterThanOrEqualTo($attempt->expires_at)) {
+            $attempt->update([
+                'status' => 'expired',
+                'submitted_at' => $attempt->expires_at,
+                'score' => 0,
+            ]);
+
+            return redirect()
+                ->route('student.quizzes.result', [$quiz, $attempt])
+                ->with('warning', 'Waktu pengerjaan kuis telah berakhir.');
+        }
 
         if ($attempt->status !== 'in_progress') {
             return redirect()->route('student.quizzes.result', [$quiz, $attempt]);
@@ -128,6 +155,8 @@ class QuizController extends Controller
             'attempt' => [
                 'id' => $attempt->id,
                 'remaining_seconds' => max(0, (int) now()->diffInSeconds($attempt->expires_at, false)),
+                'expires_at_ms' => $attempt->expires_at?->getTimestampMs(),
+                'server_now_ms' => now()->getTimestampMs(),
             ],
             // Penting: JANGAN pernah kirimkan is_correct atau explanation saat ujian/kuis berlangsung!
             'questions' => $quiz->questions->map(fn ($q) => [
@@ -157,11 +186,25 @@ class QuizController extends Controller
         ]);
 
         $submittedAnswers = $validated['answers'] ?? [];
+        $expiredLate = false;
 
-        DB::transaction(function () use ($quiz, $attempt, $submittedAnswers): void {
+        DB::transaction(function () use ($quiz, $attempt, $submittedAnswers, &$expiredLate): void {
             /** @var QuizAttempt $locked */
             $locked = QuizAttempt::query()->whereKey($attempt->id)->lockForUpdate()->firstOrFail();
             if ($locked->status !== 'in_progress') {
+                return;
+            }
+
+            // Enforce batas waktu di sisi server (toleransi latensi jaringan 15 detik untuk auto-submit timer)
+            if ($locked->expires_at && now()->greaterThan($locked->expires_at->copy()->addSeconds(15))) {
+                $expiredLate = true;
+                $locked->update([
+                    'submitted_at' => now(),
+                    'status' => 'expired',
+                    'score' => 0,
+                    'total_correct' => 0,
+                ]);
+
                 return;
             }
 
@@ -210,6 +253,19 @@ class QuizController extends Controller
                 'total_questions' => $questions->count(),
             ]);
         });
+
+        if ($expiredLate) {
+            $this->activityLogger->log(
+                action: 'student.quiz.expired_late_submit',
+                description: "Pengiriman kuis \"{$quiz->title}\" ditolak karena melewati batas waktu server.",
+                subject: $attempt,
+                request: $request,
+            );
+
+            return redirect()
+                ->route('student.quizzes.result', [$quiz, $attempt])
+                ->with('warning', 'Batas waktu kuis telah habis sebelum jawaban dikirim.');
+        }
 
         $this->activityLogger->log(
             action: 'student.quiz.submitted',
@@ -262,10 +318,25 @@ class QuizController extends Controller
                 'score' => (float) $attempt->score,
                 'total_correct' => $attempt->total_correct,
                 'total_questions' => $attempt->total_questions,
-                'passed' => $attempt->score >= $quiz->passing_score,
-                'submitted_at' => $attempt->submitted_at?->format('d M Y, H:i').' WIB',
+                'passed' => $attempt->status === 'submitted' && $attempt->score >= $quiz->passing_score,
+                'submitted_at' => ($attempt->submitted_at ?? $attempt->expires_at)?->format('d M Y, H:i').' WIB',
             ],
             'review' => $review,
         ]);
+    }
+
+    private function expireStaleAttemptsForStudent(int $studentId, ?int $quizId = null): void
+    {
+        QuizAttempt::query()
+            ->where('student_id', $studentId)
+            ->when($quizId, fn ($q) => $q->where('quiz_id', $quizId))
+            ->where('status', 'in_progress')
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<=', now())
+            ->update([
+                'status' => 'expired',
+                'submitted_at' => now(),
+                'score' => 0,
+            ]);
     }
 }

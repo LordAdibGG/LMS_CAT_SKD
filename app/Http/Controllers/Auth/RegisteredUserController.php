@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Auth\Events\Registered;
@@ -21,13 +22,25 @@ class RegisteredUserController extends Controller
         private readonly ActivityLogger $activityLogger,
     ) {}
 
-    public function create(): Response
+    public function create(): Response|RedirectResponse
     {
+        if (! Setting::getBool('allow_student_registration', true)) {
+            return redirect()
+                ->route('login')
+                ->with('warning', 'Pendaftaran akun peserta mandiri saat ini sedang ditutup oleh Administrator.');
+        }
+
         return Inertia::render('Auth/Register');
     }
 
     public function store(RegisterRequest $request): RedirectResponse
     {
+        if (! Setting::getBool('allow_student_registration', true)) {
+            return redirect()
+                ->route('login')
+                ->with('error', 'Pendaftaran akun peserta mandiri sedang dinonaktifkan oleh Administrator.');
+        }
+
         $validated = $request->validated();
 
         $user = DB::transaction(function () use ($validated): User {
